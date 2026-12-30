@@ -5,6 +5,7 @@
 
 import { layoutFor, type Instance } from '#lib/calendar';
 import { now } from '#lib/time';
+import type { Spot } from '#lib/views/entry.ts';
 
 export const screen = $state({
 	// The window's own width from the first frame, so a computer never draws the phone's layout first.
@@ -65,15 +66,30 @@ export function runClock() {
 	};
 }
 
+/** What the card opens on, when it was asked for before it was open. */
+export type DetailStart = 'edit' | 'delete';
+
 export const ui = $state({
 	/** The occurrence whose card is open: its event and the date the rule gives. */
-	detail: null as { eventId: string; occurrence: string } | null,
+	detail: null as { eventId: string; occurrence: string; start?: DetailStart } | null,
+	/** The quick entry is open, and where it was started, when a day was held. */
+	adding: false,
+	spot: null as Spot | null,
 	/** Wide: the members whose occurrences show; none is everyone. */
 	filter: [] as string[]
 });
 
-export function openDetail(instance: Pick<Instance, 'eventId' | 'occurrence'>) {
-	ui.detail = { eventId: instance.eventId, occurrence: instance.occurrence };
+export function openDetail(
+	{ eventId, occurrence }: Pick<Instance, 'eventId' | 'occurrence'>,
+	start?: DetailStart
+) {
+	ui.detail = { eventId, occurrence, start };
+}
+
+/** The quick entry, for a new entry there. */
+export function addOn(spot: Spot) {
+	ui.spot = spot;
+	ui.adding = true;
 }
 
 export function toggleFilter(memberId: string) {

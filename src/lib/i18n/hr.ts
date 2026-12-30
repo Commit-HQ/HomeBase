@@ -431,6 +431,7 @@ export const hr = {
 		done: 'Gotovo',
 		doneBy: (name: string, time: string) => `${name}: gotovo u ${time}`,
 		doneByOn: (name: string, date: string) => `${name}: gotovo ${date}`,
+		notDone: 'Ipak nije gotovo',
 		tomorrow: 'Prebaci na sutra',
 		edit: 'Uredi',
 		delete: 'Obriši',
@@ -514,7 +515,8 @@ export const hr = {
 		offered: 'Prije na popisu',
 		needed: 'na popisu',
 		undo: 'Poništi',
-		edit: (text: string) => `Uredi: ${text}`,
+		/** A ⋮: what can be done with a list or a thing on it. */
+		options: (name: string) => `Mogućnosti: ${name}`,
 		itemTitle: 'Uredi',
 		itemText: 'Što',
 		addedBy: (name: string) => `Dodano: ${name}`,
@@ -542,23 +544,35 @@ export const hr = {
 		sortings: {
 			added: 'Kako je uneseno',
 			abc: 'Abecedno',
-			route: 'Kako križate u trgovini'
+			route: 'Kako križate u trgovini',
+			custom: 'Vlastiti redoslijed'
 		},
 		sortingHints: {
 			added: 'Zadnje dodano je na vrhu.',
 			abc: '',
-			route: 'Popis pamti taj red i s vremenom se složi po vašem putu kroz trgovinu.'
+			route: 'Popis pamti taj red i s vremenom se složi po vašem putu kroz trgovinu.',
+			custom: 'Drži stvar i povuci je na njezino mjesto. Nove su na vrhu.'
 		},
 		/** "Naučeno iz 3 kupovine", "iz 5 kupovina". */
 		learned: (trips: number) =>
 			trips === 0
 				? 'Uči već od prve kupovine.'
 				: `Naučeno iz ${trips} ${[1, 2, 3, 4].includes(trips % 10) && ![11, 12, 13, 14].includes(trips % 100) ? 'kupovine' : 'kupovina'}.`,
+		orderItems: 'Promijeni redoslijed',
+		orderLists: 'Redoslijed popisa',
+		orderOf: (name: string) => `Redoslijed: ${name}`,
+		nowCustom: 'Popis je sada u vašem redoslijedu.',
 		deleteList: 'Obriši popis',
 		deleteTitle: 'Obrisati popis?',
 		deleteBody: (name: string) => `„${name}” i sve na njemu nestaje za sve.`,
 		none: 'Nema nijednog popisa.',
 		offline: 'Bez interneta — promjene čekaju.'
+	},
+	/** Putting things in order (OrderSheet.svelte). */
+	order: {
+		up: (name: string) => `Pomakni gore: ${name}`,
+		down: (name: string) => `Pomakni dolje: ${name}`,
+		moved: (name: string, place: number, count: number) => `${name}: ${place}. od ${count}`
 	},
 	diagnostics: {
 		title: 'Dijagnostika',

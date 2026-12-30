@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { firstListId, type List, type ListItem, type Tick } from '#lib/lists.ts';
-import { additions, listViews, suggestions } from './lists.ts';
+import { firstListId, movedAfter, type List, type ListItem, type Tick } from '#lib/lists.ts';
+import { additions, idsInOrder, listViews, suggestions } from './lists.ts';
 
 const day = 24 * 60 * 60_000;
 const now = 1000 * day;
@@ -11,6 +11,7 @@ const list = (id: string, sort: number, more: Partial<List> = {}): List => ({
 	sort,
 	color: 'pink',
 	sorting: 'added',
+	order: [],
 	rev: 1,
 	updatedAt: 0,
 	updatedBy: null,
@@ -102,11 +103,36 @@ describe('the lists on screen', () => {
 	});
 
 	it('are drawn also from what this phone kept before lists had papers and ticks', () => {
-		const { color: _color, sorting: _sorting, ...old } = list('shop', 0);
+		const { color: _color, sorting: _sorting, order: _order, ...old } = list('shop', 0);
 		const { ticks: _ticks, ...thing } = item('kruh', 1);
 		const views = listViews([old as List], [thing as ListItem], '', now);
 		expect(views).toMatchObject([{ color: 'yellow', sorting: 'added', gone: [] }]);
 		expect(suggestions('kr', views[0]!, now)).toHaveLength(1);
+	});
+});
+
+describe('the family’s own order', () => {
+	const things = [
+		item('kruh', 1),
+		item('jaja', 3),
+		item('sir', 2, { doneAt: 10 }),
+		item('sol', 4, { deleted: true, ticks: [{ at: 5, by: null }] })
+	];
+	const viewOf = (more: Partial<List>, items = things) =>
+		listViews([list('shop', 0, more)], items, '', now)[0]!;
+
+	it('starts as the one the list was in, and moves only what was moved', () => {
+		const order = movedAfter(idsInOrder(viewOf({})), 'jaja', 'kruh');
+		expect(order).toEqual(['sol', 'sir', 'kruh', 'jaja']);
+		expect(texts(viewOf({ sorting: 'custom', order }).open)).toEqual(['kruh', 'jaja']);
+		expect(movedAfter(order, 'jaja', null)[0]).toBe('jaja');
+	});
+
+	it('has what’s new on top, and what comes back where it was', () => {
+		const order = ['sol', 'kruh', 'sir', 'jaja'];
+		const back = things.map((thing) => ({ ...thing, doneAt: null, deleted: false, addedAt: 99 }));
+		const view = viewOf({ sorting: 'custom', order }, [...back, item('riža', 5), item('ulje', 6)]);
+		expect(texts(view.open)).toEqual(['ulje', 'riža', 'sol', 'kruh', 'sir', 'jaja']);
 	});
 });
 

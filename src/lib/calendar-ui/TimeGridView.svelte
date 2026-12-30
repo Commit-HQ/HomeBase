@@ -18,9 +18,11 @@
 <script lang="ts">
 	// A time grid (docs/calendar.md): the row of deadlines and all-day items with bars across days, then the
 	// hours with occurrences side by side, the red "now" line today, "kreni" marks, and links out of the hours
-	// ("↑ 06:30") to the day, whose grid reaches them. A tap on an occurrence opens its card.
+	// ("↑ 06:30") to the day, whose grid reaches them. A tap on an occurrence opens its card. Holding one
+	// offers what the card does, and holding an empty hour starts an entry there.
 	import { t } from '#lib/i18n';
 	import { hourHeight, type GridBlock, type TimeGrid } from '#lib/views/grid.ts';
+	import { holdDay, holdOccurrence } from './hold.ts';
 	import { memberOf, tint } from './MonthGrid.svelte';
 	import { openDetail } from './ui.svelte.ts';
 
@@ -36,6 +38,12 @@
 	const label = (hour: number) =>
 		variant === 'week' ? String(hour).padStart(2, '0') : `${String(hour).padStart(2, '0')}:00`;
 	const now = $derived(grid.columns.find((column) => column.now)?.now ?? null);
+	const bodies = $state<(HTMLElement | undefined)[]>([]);
+	/** The hour a column was held at. */
+	function hourAt(index: number, y: number) {
+		const down = Math.floor((y - (bodies[index]?.getBoundingClientRect().top ?? 0)) / hourHeight);
+		return grid.hours[Math.max(0, Math.min(grid.hours.length - 1, down))]!;
+	}
 	const roomy = (block: GridBlock) => variant !== 'week' && block.height >= 34;
 </script>
 
@@ -46,8 +54,9 @@
 			<a
 				href={dayHref(column.date)}
 				aria-current={column.isToday ? 'date' : undefined}
+				{@attach holdDay(() => column)}
 				class={[
-					'flex min-h-12 min-w-0 items-center justify-center gap-1 py-1',
+					'holdable flex min-h-12 min-w-0 items-center justify-center gap-1 py-1',
 					variant === 'week' && 'flex-col gap-0'
 				]}
 			>
@@ -75,8 +84,9 @@
 				<button
 					type="button"
 					data-member={memberOf(bar.mark)}
+					{@attach holdOccurrence(() => bar.instance)}
 					class={[
-						'absolute h-4 truncate rounded-[4px] px-1.5 text-left text-[10px] leading-4 font-semibold',
+						'holdable absolute h-4 truncate rounded-[4px] px-1.5 text-left text-[10px] leading-4 font-semibold',
 						tint(bar.mark)
 					]}
 					style:top="{3 + bar.lane * lane}px"
@@ -97,8 +107,9 @@
 							<button
 								type="button"
 								data-member={chip.task ? undefined : memberOf(chip.mark)}
+								{@attach holdOccurrence(() => chip.instance)}
 								class={[
-									'truncate px-1 py-0.5 text-left text-[10px] leading-3 font-semibold lg:text-[11px]',
+									'holdable truncate px-1 py-0.5 text-left text-[10px] leading-3 font-semibold lg:text-[11px]',
 									chip.task
 										? [
 												'rounded-r-[5px] border-l-2 bg-fill',
@@ -145,10 +156,12 @@
 		{/if}
 	</div>
 
-	{#each grid.columns as column (column.key)}
+	{#each grid.columns as column, index (column.key)}
 		<div
+			bind:this={bodies[index]}
+			{@attach holdDay(() => ({ date: column.date, hourAt: (y) => hourAt(index, y) }))}
 			class={[
-				'relative min-w-0 border-l border-line-soft',
+				'holdable relative min-w-0 border-l border-line-soft',
 				column.isToday && variant !== 'day' && 'bg-accent-tint'
 			]}
 			style:height="{grid.height}px"
@@ -166,8 +179,9 @@
 				<button
 					type="button"
 					data-member={memberOf(block.mark)}
+					{@attach holdOccurrence(() => block.instance)}
 					class={[
-						'absolute overflow-hidden rounded-[6px] text-left',
+						'holdable absolute overflow-hidden rounded-[6px] text-left',
 						variant === 'week' ? 'px-1 py-0.5' : 'px-2 py-1',
 						tint(block.mark, block.done)
 					]}

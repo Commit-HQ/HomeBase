@@ -1428,7 +1428,8 @@ async function listsInChrome(owner) {
 		);
 
 		// A thing's card: its words, and Delete with a way back.
-		await owner.evaluate(`document.querySelector('[aria-label="Uredi: Kava"]').click()`);
+		await owner.evaluate(`document.querySelector('[aria-label="Mogućnosti: Kava"]').click()`);
+		await owner.click('Uredi');
 		await owner.until(`document.querySelector('dialog[open]') && ${shows('Dodano: Ana')}`);
 		await owner.wait(0.3);
 		await owner.shots('63-lists-item');
@@ -1539,8 +1540,7 @@ async function listsInChrome(owner) {
 		// Deleting a list asks first, and leaves the other.
 		await owner.go(`${app}/popisi`);
 		await owner.until(shows('Aspirin'), 10);
-		await owner.evaluate(`document.querySelector('[aria-label="Uredi popis: Ljekarna"]').click()`);
-		await owner.until(`document.querySelector('dialog[open]')`);
+		await owner.evaluate(`document.querySelector('[aria-label="Mogućnosti: Ljekarna"]').click()`);
 		await owner.click('Obriši popis');
 		await owner.until(shows('nestaje za sve'));
 		await owner.wait(0.3);
@@ -1622,7 +1622,8 @@ async function papersInChrome(owner) {
 			)
 			.catch(() => false);
 	const openForm = async () => {
-		await owner.evaluate(`document.querySelector('[aria-label="Uredi popis: Kupovina"]').click()`);
+		await owner.evaluate(`document.querySelector('[aria-label="Mogućnosti: Kupovina"]').click()`);
+		await owner.click('Uredi popis');
 		await owner.until(`document.querySelector('dialog[open] input[value="route"]')`);
 		await owner.wait(0.3);
 	};
@@ -1757,8 +1758,260 @@ async function papersInChrome(owner) {
 		await owner.evaluate(
 			`(delete visualViewport.height, visualViewport.dispatchEvent(new Event('resize')))`
 		);
+		return other;
 	} catch (error) {
 		throw new Error(`papers in Chrome: ${error.message} ${await where(owner)}`);
+	}
+}
+
+/**
+ * Holding, everywhere: a finger held on a list's name, a thing on it, a day and an entry, and a right click on a
+ * computer; dragging a thing to its place, and the same without dragging.
+ */
+async function holdingInChrome(owner, other) {
+	const open = `document.querySelector('dialog[open]')`;
+	const menu = `[...document.querySelectorAll('dialog[open] li button')].map((button) => button.textContent.trim()).join('|')`;
+	const rows = `[...document.querySelectorAll('main li[data-row] input:not(:checked)')].map((box) => box.closest('label').querySelector('span.break-words').textContent.trim())`;
+	const read = async () => (await owner.evaluate(`${rows}.join('|')`)).split('|');
+	const reads = (texts) =>
+		owner.until(`${rows}.join('|') === ${JSON.stringify(texts.join('|'))}`, 5).catch(() => false);
+	const row = async (text) =>
+		`[data-row="${await owner.evaluate(`[...document.querySelectorAll('main li[data-row]')].find((row) => row.textContent.includes(${JSON.stringify(text)})).dataset.row`)}"]`;
+	const close = async () => {
+		await owner.press('Escape', 'Escape', 27);
+		await owner.until(`!${open}`);
+		await owner.wait(0.3);
+	};
+	try {
+		const lists = async () => (await serverRecords(other)).lists;
+		const [first] = await lists();
+		await other.request('PUT', `/api/lists/${first.id}`, { sorting: 'abc' });
+		const second = crypto.randomUUID();
+		await other.request('PUT', `/api/lists/${second}`, { name: 'Ljekarna' });
+		await owner.go(`${app}/popisi?p=${first.id}`);
+		await owner.until(`${rows}.length > 3 && ${shows('Ljekarna')}`, 10);
+		await owner.wait(1);
+
+		const before = await read();
+		const [top, next, third] = before;
+		await owner.hold(await row(top));
+		check(
+			'a thing held offers what can be done with it, and isn’t ticked',
+			(await owner.evaluate(menu)) === 'Uredi|Promijeni redoslijed|Obriši' && (await reads(before)),
+			await owner.evaluate(menu)
+		);
+		await owner.shots('73-hold-item');
+		await close();
+
+		const lifted = `Boolean(document.querySelector('[data-lifted]') && document.querySelector('[data-drop]'))`;
+		let line = false;
+		await owner.hold(await row(top), {
+			to: await row(third),
+			during: async () => {
+				line = await owner.evaluate(lifted);
+				await owner.shots('74-hold-drag', { passing: true });
+			}
+		});
+		const moved = [next, third, top, ...before.slice(3)];
+		const custom = await serverUntil(other, (records) =>
+			records.lists.some((list) => list.sorting === 'custom')
+		);
+		check(
+			'held and dragged, it goes where it’s dropped, for everyone, and the list is in its own order',
+			line &&
+				Boolean(await reads(moved)) &&
+				custom.lists.find(({ id }) => id === first.id).order.length > 3 &&
+				(await owner.evaluate(`!document.querySelector('[data-lifted], [data-drop]') && !${open}`)),
+			(await read()).join(', ')
+		);
+		check(
+			'… which is said, and “Poništi” takes it back',
+			Boolean(await owner.until(shows('Popis je sada u vašem redoslijedu.'), 3).catch(() => false))
+		);
+		await owner.click('Poništi', { inDialog: false });
+		check('… to the order it had', Boolean(await reads(before)), (await read()).join(', '));
+
+		// A finger that moves at once scrolls, as always.
+		await owner.evaluate(`scrollTo(0, 0)`);
+		await owner.send('Input.synthesizeScrollGesture', {
+			x: 150,
+			y: 600,
+			yDistance: -200,
+			gestureSourceType: 'touch'
+		});
+		check(
+			'a finger that doesn’t wait scrolls the page and moves nothing',
+			(await owner.evaluate(
+				`scrollY > 50 && !document.querySelector('[data-lifted]') && !${open}`
+			)) && Boolean(await reads(before)),
+			`${await owner.evaluate('scrollY')} px`
+		);
+		await owner.evaluate(`scrollTo(0, 0)`);
+
+		// The same without dragging, and by the handle.
+		await owner.evaluate(`document.querySelector('[aria-label="Mogućnosti: ${top}"]').click()`);
+		await owner.click('Promijeni redoslijed');
+		await owner.until(`document.querySelector('dialog[open] [data-handle]')`);
+		await owner.wait(0.3);
+		await owner.shots('75-order-sheet');
+		await owner.click(`Pomakni dolje: ${top}`);
+		await owner.until(
+			`document.querySelector('dialog[open] [data-row]:nth-child(2)').textContent.includes(${JSON.stringify(top)})`
+		);
+		await owner.hold('dialog[open] [data-row]:first-child [data-handle]', {
+			to: 'dialog[open] [data-row]:nth-child(3)'
+		});
+		await close();
+		check(
+			'the same order is made with the arrows and the handles of its sheet',
+			Boolean(await reads([top, third, next, ...before.slice(3)])),
+			(await read()).join(', ')
+		);
+
+		await owner.hold(`main nav a[href="/popisi?p=${second}"]`);
+		check(
+			'a list’s name held offers the same for the list, without opening it',
+			(await owner.evaluate(menu)) === 'Uredi popis|Redoslijed popisa|Obriši popis' &&
+				(await owner.evaluate(`location.search.includes('${first.id}')`)),
+			await owner.evaluate(menu)
+		);
+		await owner.shots('76-hold-list');
+		await owner.click('Redoslijed popisa');
+		await owner.until(`document.querySelector('dialog[open] [data-handle]')`);
+		await owner.wait(0.3);
+		await owner.click('Pomakni gore: Ljekarna');
+		const sorted = await serverUntil(
+			other,
+			(records) =>
+				records.lists.find(({ id }) => id === second).sort === 0 &&
+				records.lists.find(({ id }) => id === first.id).sort === 1
+		);
+		await close();
+		check(
+			'lists change places for everyone',
+			sorted.lists.find(({ id }) => id === second).sort === 0 &&
+				(await owner.evaluate(
+					`document.querySelector('main nav a').textContent.includes('Ljekarna')`
+				))
+		);
+
+		// Held and dragged, a name goes to its place at once, as a thing does.
+		const placed = (records, ids) =>
+			ids.every((id, sort) => records.lists.find((list) => list.id === id).sort === sort);
+		const names = `[...document.querySelectorAll('main nav a')].map((link) => link.dataset.row).join('|')`;
+		await owner.evaluate(`document.querySelector('main nav').scrollLeft = 0`);
+		line = false;
+		await owner.hold(`main nav a[data-row="${second}"]`, {
+			to: `main nav a[data-row="${first.id}"]`,
+			across: true,
+			during: async () => {
+				line = await owner.evaluate(lifted);
+				await owner.shots('76b-hold-list-drag', { passing: true });
+			}
+		});
+		const back = await serverUntil(other, (records) => placed(records, [first.id, second]));
+		check(
+			'a list’s name held and dragged puts the lists in order, with no menu and nothing opened',
+			line &&
+				placed(back, [first.id, second]) &&
+				(await owner.evaluate(names)).startsWith(`${first.id}|${second}`) &&
+				(await owner.evaluate(
+					`!document.querySelector('[data-lifted], [data-drop]') && !${open} && location.search.includes('${first.id}')`
+				)),
+			await owner.evaluate(names)
+		);
+
+		// A computer: a right click, and the menu where the mouse is.
+		await owner.viewport(1280, 800, 1);
+		await owner.go(`${app}/popisi`);
+		await owner.until(`${rows}.length > 3`, 10);
+		await owner.wait(0.5);
+		await owner.rightClick(await row(top));
+		check(
+			'on a computer a right click does it, beside the mouse',
+			(await owner.evaluate(menu)) === 'Uredi|Promijeni redoslijed|Obriši' &&
+				(await owner.evaluate(`${open}.getBoundingClientRect().width < 320`))
+		);
+		await owner.shots('77-wide-right-click');
+		await close();
+		const wideRows = await read();
+		await owner.holdMouse(await row(wideRows[0]), await row(wideRows[1]));
+		check(
+			'… and a thing held with the mouse can be dragged, without being ticked',
+			Boolean(await reads([wideRows[1], wideRows[0], ...wideRows.slice(2)])),
+			(await read()).join(', ')
+		);
+		line = false;
+		await owner.holdMouse(`[data-list="${first.id}"] h2`, `[data-list="${second}"] h2`, {
+			across: true,
+			during: async () => {
+				line = await owner.evaluate(lifted);
+				await owner.shots('77b-wide-list-drag', { passing: true });
+			}
+		});
+		const swapped = await serverUntil(other, (records) => placed(records, [second, first.id]));
+		check(
+			'… and so can a whole list, by its name',
+			line &&
+				placed(swapped, [second, first.id]) &&
+				(await owner.evaluate(`document.querySelector('[data-list]').dataset.list`)) === second &&
+				(await owner.evaluate(`!document.querySelector('[data-lifted], [data-drop]') && !${open}`))
+		);
+		await owner.viewport(390, 844);
+
+		// The calendar: a day, an hour, and an entry.
+		await owner.go(`${app}/`);
+		await owner.until(`document.querySelector('[data-calendar="month"] a')`, 10);
+		await owner.wait(0.3);
+		await owner.hold('[data-calendar="month"] a[href*="-15"]');
+		await owner.until(`document.querySelector('dialog[open] [data-entry-text]')`, 4);
+		const held = await owner.evaluate(`${open}.querySelector('header').textContent`);
+		await owner.type('[data-entry-text]', 'proba držanja 9h');
+		await owner.until(shows('09:00'));
+		await owner.shots('78-hold-day');
+		await owner.click('Spremi');
+		const made = await serverUntil(other, (records) =>
+			records.events.some(({ title }) => /^proba držanja$/i.test(title))
+		);
+		const event = made.events.find(({ title }) => /^proba držanja$/i.test(title));
+		check(
+			'a day held starts an entry on it',
+			/15\. /.test(held) && event?.startDate.endsWith('-15') && event.startTime === '09:00',
+			`${held} ${event?.startDate}`
+		);
+		await owner.go(`${app}/dan?d=${event.startDate}`);
+		await owner.until(shows('Proba držanja'), 10);
+		await owner.wait(0.3);
+		await owner.evaluate(
+			`[...document.querySelectorAll('[data-calendar] button')].find((button) => /proba držanja/i.test(button.textContent)).dataset.probe = ''`
+		);
+		await owner.hold('[data-probe]');
+		check(
+			'an entry held offers what its card does',
+			(await owner.evaluate(menu)) === 'Gotovo|Prebaci na sutra|Uredi|Obriši',
+			await owner.evaluate(menu)
+		);
+		await owner.shots('79-hold-entry');
+		await owner.click('Uredi');
+		await owner.until(`${open} && ${shows('Odustani')}`, 4);
+		await owner.wait(0.3);
+		await close();
+		await owner.hold('[data-probe]');
+		await owner.click('Obriši');
+		await owner.until(shows('nestaje za sve'), 4).catch(() => {});
+		await owner.wait(0.4);
+		await owner.evaluate(
+			`[...document.querySelectorAll('dialog[open]')].at(-1).querySelectorAll('button')[1].click()`
+		);
+		const gone = await serverUntil(
+			other,
+			(records) => !records.events.some(({ id }) => id === event.id)
+		);
+		check('… Uredi and Obriši too', !gone.events.some(({ id }) => id === event.id));
+		// As the flows after this one know it.
+		await other.request('DELETE', `/api/lists/${second}`);
+	} catch (error) {
+		throw new Error(`holding in Chrome: ${error.message} ${await where(owner)}`);
 	}
 }
 
@@ -2244,7 +2497,9 @@ try {
 		await diagnosticsInChrome(owner);
 		await calendarInChrome(owner);
 		await listsInChrome(owner);
-		await papersInChrome(owner);
+		const other = await papersInChrome(owner);
+		// Marko's phone again: a fresh sign-in each time would run into the limit on setup codes.
+		await holdingInChrome(owner, other);
 		await remindersInChrome(owner);
 		await englishInChrome(owner);
 		const openings = await updating;

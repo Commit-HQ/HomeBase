@@ -11,7 +11,7 @@
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
 	import Paper from '#lib/ui/Paper.svelte';
 	import TextField from '#lib/ui/TextField.svelte';
-	import type { ListView } from '#lib/views/lists.ts';
+	import { idsInOrder, type ListView } from '#lib/views/lists.ts';
 	import { learnRoute } from '#lib/views/route.ts';
 	import { untrack } from 'svelte';
 	import PaperPicker from './PaperPicker.svelte';
@@ -39,7 +39,9 @@
 		const changed: ListInput = {
 			...(clean !== list?.name && { name: clean }),
 			...(color !== list?.color && { color }),
-			...(sorting !== list?.sorting && { sorting })
+			...(sorting !== list?.sorting && { sorting }),
+			// Its own order starts as the one it was in, unless it had one before.
+			...(sorting === 'custom' && list && !list.ids.length && { order: idsInOrder(list) })
 		};
 		if (Object.keys(changed).length) await saveList(id, list?.made ? changed : all);
 		// A new list opens at once, to be typed in.

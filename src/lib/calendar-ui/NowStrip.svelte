@@ -9,6 +9,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import { nextLine, nowView } from '#lib/views/now.ts';
 	import { answerDone, answerLater, openReminder, snoozeChoices } from './answer.ts';
+	import { holdOccurrence } from './hold.ts';
 	import { memberOf } from './MonthGrid.svelte';
 	import { clock, openDetail, wide } from './ui.svelte.ts';
 
@@ -41,7 +42,8 @@
 					<div class="flex flex-wrap items-center justify-end gap-1.5">
 						<button
 							type="button"
-							class="flex min-h-12 min-w-0 flex-[1_1_7rem] flex-col justify-center text-left"
+							{@attach holdOccurrence(() => row.instance)}
+							class="holdable flex min-h-12 min-w-0 flex-[1_1_7rem] flex-col justify-center text-left"
 							onclick={() => openReminder(row.instance)}
 						>
 							<span class="w-full truncate fs-16 leading-snug font-semibold">{row.name}</span>
@@ -90,7 +92,8 @@
 	<button
 		type="button"
 		data-next
-		class="mx-4 mb-2 flex min-h-11 max-w-[calc(100%-32px)] items-center rounded-row py-1 text-left fs-15 font-medium text-ink-soft"
+		{@attach holdOccurrence(() => next.instance)}
+		class="holdable mx-4 mb-2 flex min-h-11 max-w-[calc(100%-32px)] items-center rounded-row py-1 text-left fs-15 font-medium text-ink-soft"
 		onclick={() => openDetail(next.instance)}
 	>
 		<!-- Two lines rather than one cut short: its end says when to leave. -->

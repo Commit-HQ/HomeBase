@@ -14,9 +14,10 @@
 <script lang="ts">
 	// The month (docs/calendar.md): closed weeks with each day's number, holiday and dots, and the
 	// open week (today's, so another month has none) with the day's items in place. Every day is one button with
-	// everything on it in its label; a tap goes to that day. Bars cross the days on top, never cut without a
+	// everything on it in its label; a tap goes to that day, and holding it starts an entry on it. Bars cross the days on top, never cut without a
 	// "+n". Wide, every week is open (`openAll`), with each item on one line and larger letters.
 	import { t } from '#lib/i18n';
+	import { holdDay } from './hold.ts';
 	import { openMeasures, wideMeasures, type CellItem, type MonthRow } from '#lib/views/month.ts';
 
 	let {
@@ -78,8 +79,9 @@
 				href={dayHref(cell.date)}
 				aria-label={cell.label}
 				aria-current={cell.isToday ? 'date' : undefined}
+				{@attach holdDay(() => cell)}
 				class={[
-					'block min-w-0 overflow-hidden px-px pt-1',
+					'holdable block min-w-0 overflow-hidden px-px pt-1',
 					col > 0 && 'border-l border-line-soft',
 					cell.isToday && row.open && 'bg-accent-tint'
 				]}

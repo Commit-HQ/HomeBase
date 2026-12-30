@@ -446,6 +446,86 @@ export async function openChrome({
 			);
 			await send('Input.synthesizeTapGesture', { x, y, gestureSourceType: 'touch' });
 		},
+		/**
+		 * Holds a finger on an element, and lets go; with `to`, an element or a number of px down, drags it there
+		 * first, or sideways with `across`. `during` runs before it lets go.
+		 */
+		async hold(selector, { to, during, across = false } = {}) {
+			const middle = (which) =>
+				evaluate(
+					`(() => { const { left, top, width, height } = document.querySelector(${JSON.stringify(which)}).getBoundingClientRect(); return { x: left + Math.min(width / 2, 120), y: top + height / 2, height }; })()`
+				);
+			const from = await middle(selector);
+			const touch = (type, y, x = from.x) =>
+				send('Input.dispatchTouchEvent', {
+					type,
+					touchPoints: type === 'touchEnd' ? [] : [{ x, y }]
+				});
+			await touch('touchStart', from.y);
+			await sleep(0.6);
+			let y = from.y;
+			if (across) {
+				const end = await middle(to);
+				const past = end.x + Math.sign(end.x - from.x) * 6;
+				for (let i = 1; i <= 10; i++) {
+					await touch('touchMove', y, from.x + ((past - from.x) * i) / 10);
+					await sleep(0.03);
+				}
+			} else if (to !== undefined) {
+				const end = typeof to === 'number' ? from.y + to : (await middle(to)).y + 6;
+				for (let i = 1; i <= 10; i++) {
+					y = from.y + ((end - from.y) * i) / 10;
+					await touch('touchMove', y);
+					await sleep(0.03);
+				}
+			}
+			await during?.();
+			await touch('touchEnd', y);
+			await sleep(0.35);
+		},
+		/**
+		 * Holds an element with the mouse, drags it to just past the middle of another, and lets go; `during` runs
+		 * before that. `across`: to an element beside it, not under it.
+		 */
+		async holdMouse(selector, to, { during, across = false } = {}) {
+			const middle = (which) =>
+				evaluate(
+					`(() => { const { left, top, width, height } = document.querySelector(${JSON.stringify(which)}).getBoundingClientRect(); return { x: left + ${across ? 'width / 2' : '80'}, y: top + height / 2 }; })()`
+				);
+			const [from, end] = [await middle(selector), await middle(to)];
+			const past = across ? end.x + Math.sign(end.x - from.x) * 6 : from.x;
+			const mouse = (type, y, x = past) =>
+				send('Input.dispatchMouseEvent', {
+					type,
+					x,
+					y,
+					button: 'left',
+					buttons: 1,
+					clickCount: 1
+				});
+			await mouse('mousePressed', from.y, from.x);
+			await sleep(0.6);
+			for (let i = 1; i <= 8; i++) {
+				await mouse(
+					'mouseMoved',
+					from.y + ((end.y + 6 - from.y) * i) / 8,
+					from.x + ((past - from.x) * i) / 8
+				);
+				await sleep(0.03);
+			}
+			await during?.();
+			await mouse('mouseReleased', end.y + 6);
+			await sleep(0.35);
+		},
+		/** A right click with a mouse, in the middle of an element. */
+		async rightClick(selector) {
+			const { x, y } = await evaluate(
+				`(() => { const { left, top, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: left + width / 2, y: top + height / 2 }; })()`
+			);
+			for (const type of ['mousePressed', 'mouseReleased'])
+				await send('Input.dispatchMouseEvent', { type, x, y, button: 'right', clickCount: 1 });
+			await sleep(0.2);
+		},
 		/** Types into a field, as a keyboard would, after emptying it. */
 		async type(selector, text) {
 			await evaluate(
@@ -470,8 +550,11 @@ export async function openChrome({
 			return send('Emulation.setDeviceMetricsOverride', { ...size, mobile: Boolean(userAgent) });
 		},
 		violations: () => evaluate('globalThis.__violations ?? []'),
-		/** A screenshot in the light theme and one in the dark, as `name-light.png` and `name-dark.png`. */
-		async shots(name) {
+		/**
+		 * A screenshot in the light theme and one in the dark, as `name-light.png` and `name-dark.png`, each checked.
+		 * `passing`: a moment that lasts only while a finger is down, when a row lies over others: not checked.
+		 */
+		async shots(name, { passing = false } = {}) {
 			if (!screens) return;
 			mkdirSync(screens, { recursive: true });
 			for (const theme of ['light', 'dark']) {
@@ -481,11 +564,12 @@ export async function openChrome({
 				await sleep(0.35);
 				const { data } = await send('Page.captureScreenshot', { format: 'png' });
 				writeFileSync(`${screens}/${name}-${theme}.png`, Buffer.from(data, 'base64'));
+				if (passing) continue;
 				if (!(await evaluate(`typeof axe === 'object'`))) await evaluate(`${axe}; true`);
 				for (const problem of await evaluate(audit))
 					found.push({ screen: `${name}-${theme}`, problem });
 			}
-			await inspect(name);
+			if (!passing) await inspect(name);
 			await send('Emulation.setEmulatedMedia', {
 				features: [{ name: 'prefers-color-scheme', value: 'light' }]
 			});

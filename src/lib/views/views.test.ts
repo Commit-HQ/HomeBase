@@ -15,6 +15,7 @@ import {
 	fieldsOfDraft,
 	moveDraft,
 	moveOnly,
+	parseAt,
 	rowsOf,
 	scopesFor,
 	setRepeat
@@ -294,6 +295,28 @@ describe('the time grid', () => {
 			{ title: 'Plati vrtić', dueToday: true, done: true }
 		]);
 		expect(grid.bars).toMatchObject([{ col: 5, span: 2, label: 'Izlet · do 22. 12.' }]);
+	});
+});
+
+describe('an entry started on a day', () => {
+	const now = Temporal.PlainDateTime.from('2026-12-17T14:45');
+	const spot = { date: '2027-01-14', time: '10:00' };
+	const at = (text: string) => {
+		const { date, time, repeat, guesses } = parseAt(text, now, [], 'hr', spot);
+		return { date, time, days: repeat?.freq === 'weekly' ? repeat.days : null, guesses };
+	};
+
+	it('is on that day, at the hour held, unless the words say when', () => {
+		expect(at('zubar')).toEqual({ date: '2027-01-14', time: '10:00', days: null, guesses: [] });
+		expect(at('zubar 9h')).toMatchObject({ date: '2027-01-14', time: '09:00', guesses: [] });
+		expect(at('sutra zubar')).toMatchObject({ date: '2026-12-18', time: null });
+		expect(parseAt('zubar', now, [], 'hr', null)).toEqual(parse('zubar', now, []));
+	});
+
+	it('starts a repeat on its first day from there', () => {
+		// The 14th is a Thursday.
+		expect(at('svaki utorak bazen')).toMatchObject({ date: '2027-01-19', days: [2] });
+		expect(at('svaki tjedan bazen')).toMatchObject({ date: '2027-01-14', days: [4] });
 	});
 });
 

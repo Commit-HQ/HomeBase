@@ -35,6 +35,63 @@
 		cursor: pointer;
 	}
 
+	/*
+	 * What can be held (src/lib/ui/hold.ts): no selecting its text and no menu of the phone's own for a link. A row
+	 * lifted to be dragged lies above the others, and a line shows where it would go.
+	 */
+	.holdable {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	[data-row] {
+		position: relative;
+	}
+	[data-lifted] {
+		z-index: 5;
+		cursor: grabbing;
+	}
+	/* A post-it, or a list's name on one, keeps its own look and comes a little nearer. */
+	[data-lifted][data-paper] {
+		scale: 1.04;
+	}
+	[data-lifted]:not([data-paper]) {
+		border-color: transparent;
+		border-radius: var(--radius-row);
+		background: var(--paper, var(--surface-raised));
+		box-shadow: var(--fab-shadow);
+	}
+	[data-drop]::after {
+		content: '';
+		position: absolute;
+		/* Over the lifted row too, which covers the very place it's going to. */
+		z-index: 6;
+		inset-inline: 0;
+		height: 3px;
+		border-radius: 2px;
+		background: var(--ink);
+		pointer-events: none;
+	}
+	[data-drop='before']::after {
+		top: -2px;
+	}
+	[data-drop='after']::after {
+		bottom: -2px;
+	}
+	/* Side by side: a standing line in the gap between them. */
+	[data-drop='left']::after,
+	[data-drop='right']::after {
+		inset-block: 0;
+		width: 3px;
+		height: auto;
+	}
+	[data-drop='left']::after {
+		inset-inline: -7.5px auto;
+	}
+	[data-drop='right']::after {
+		inset-inline: auto -7.5px;
+	}
+
 	/* 16 px in fields, or iOS zooms in on focus. */
 	input,
 	textarea,

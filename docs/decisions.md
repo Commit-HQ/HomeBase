@@ -18,7 +18,9 @@ What HomeBase does on purpose, and why. When a change would go against one of th
 
 **All adults are equal.** There are no roles or permissions inside a family. Children are members without a phone, and an adult can lead for them.
 
-**Lists stay simple.** Colour and order are set once, in the list's form. A list never rearranges itself while someone is shopping.
+**Lists stay simple.** Colour and order are set once, in the list's form, or the order by dragging one thing. A list never rearranges itself while someone is shopping.
+
+**Holding is a shortcut, never the only way.** Nothing on the screen says that something can be held, so whatever a long press or a right click does is also behind a visible button. It's one gesture with one meaning: what can be done with this. Things with a single action, such as a family member, don't have it.
 
 ## Language
 

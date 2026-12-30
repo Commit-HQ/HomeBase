@@ -2,6 +2,15 @@
 
 What's new in each version of HomeBase, newest first. The version an installation runs is on `/dijagnostika`.
 
+## 0.9.0 (2026-12-30)
+
+Press and hold.
+
+- **Hold a thing to get what can be done with it;** on a computer, right click it. It works on lists, on what's on them, and on entries in the calendar. The ⋮ buttons open the same menu.
+- **A list can have its own order.** Hold a thing and drag it to its place. What's ticked off keeps its place for next time.
+- **Lists can be put in order too,** from the menu of any list.
+- **Hold a day in the calendar** to start an entry on it, or an empty hour to start it then.
+
 ## 0.8.0 (2026-12-30)
 
 English beside Croatian, and the first public source.

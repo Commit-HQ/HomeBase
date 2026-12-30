@@ -21,6 +21,7 @@
 		say,
 		screen,
 		toast,
+		ui,
 		watchKeyboard,
 		wide
 	} from '#lib/calendar-ui/ui.svelte.ts';
@@ -35,6 +36,7 @@
 	import { isAppPath } from '#lib/push.ts';
 	import { session, signOut, startSession } from '#lib/session.svelte.ts';
 	import { calendar, runStore } from '#lib/store/app.ts';
+	import ActionMenu from '#lib/ui/ActionMenu.svelte';
 	import BottomBar from '#lib/ui/BottomBar.svelte';
 	import Rail from '#lib/ui/Rail.svelte';
 	import { adoptUpdates, checkForUpdate } from '#lib/update.ts';
@@ -42,7 +44,6 @@
 
 	let { children } = $props();
 
-	let adding = $state(false);
 	let addButton = $state<HTMLButtonElement | null>(null);
 	let main = $state<HTMLElement>();
 
@@ -108,7 +109,8 @@
 	function add(button: HTMLButtonElement) {
 		if (page.url.pathname === '/popisi') return addToList();
 		addButton = button;
-		adding = true;
+		ui.spot = null;
+		ui.adding = true;
 	}
 </script>
 
@@ -161,9 +163,10 @@
 	</div>
 
 	<BottomBar onadd={add} {calendarShown} />
-	<QuickEntry bind:open={adding} opener={addButton} />
+	<QuickEntry bind:open={ui.adding} opener={addButton} />
 	<EventDetail />
 	<ReminderCard />
+	<ActionMenu />
 
 	<!-- Always here, only what's in it comes and goes: a screen reader announces what appears in it. -->
 	<div role="status">

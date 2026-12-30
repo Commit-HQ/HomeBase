@@ -6,7 +6,7 @@ import { reset, runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MemberInput, SyncPage, Ticket, Written } from '#lib/api.ts';
-import { firstListId, maxItems, maxLists, type List, type ListItem } from '#lib/lists.ts';
+import { firstListId, maxItems, maxLists, maxOrder, type List, type ListItem } from '#lib/lists.ts';
 import type { Family } from './family.ts';
 
 const origin = 'https://homebase.example';
@@ -291,6 +291,36 @@ describe('a list', () => {
 		expect(
 			await refusal(call(`/api/lists/${crypto.randomUUID()}`, 'PUT', { color: 'blue' }, anas))
 		).toBe('400 invalid');
+	});
+
+	it('keeps the family’s own order and its place among the lists, and changes only what’s sent', async () => {
+		const { anas, ivans, milk } = await withMilk();
+		const second = crypto.randomUUID();
+		await json(putList(anas, second, 'Ljekarna'));
+		const put = (phone: Jar, body: unknown) =>
+			call(`/api/lists/${firstListId}`, 'PUT', body, phone);
+		const order = [crypto.randomUUID(), milk];
+		expect(await recordOf<List>(put(anas, { sorting: 'custom', order }))).toMatchObject({
+			sorting: 'custom',
+			order,
+			sort: 0
+		});
+		await json(call(`/api/lists/${second}`, 'PUT', { sort: 0 }, ivans));
+		const moved = await recordOf<List>(put(ivans, { sort: 1 }));
+		expect(moved).toMatchObject({ name: 'Kupovina', order, sort: 1 });
+		expect(await recordOf<List>(put(anas, { sort: 1 }))).toEqual(moved);
+		// As long as a list can be.
+		const long = Array.from({ length: maxOrder }, () => crypto.randomUUID());
+		expect((await recordOf<List>(put(anas, { order: long }))).order).toEqual(long);
+		for (const body of [
+			{ order: [milk, milk] },
+			{ order: ['mlijeko'] },
+			{ order: 'abc' },
+			{ sort: -1 },
+			{ sort: 1.5 }
+		])
+			expect(await refusal(put(anas, body)), JSON.stringify(body)).toBe('400 invalid');
+		expect(await refusal(put(anas, { order: [...long, milk] }))).toBe('400 invalid');
 	});
 
 	it('deleted is gone for good, and nothing more goes on it', async () => {

@@ -4,6 +4,7 @@
 	import { t } from '#lib/i18n';
 	import type { DeadlineRow } from '#lib/views/deadlines.ts';
 	import { shortDate } from '#lib/views/words.ts';
+	import { holdOccurrence } from './hold.ts';
 	import { openDetail } from './ui.svelte.ts';
 
 	let { rows, more, today }: { rows: DeadlineRow[]; more: number; today: Temporal.PlainDate } =
@@ -25,7 +26,8 @@
 				<li>
 					<button
 						type="button"
-						class="flex min-h-11 w-full items-center justify-between gap-3 text-left fs-14"
+						{@attach holdOccurrence(() => row.instance)}
+						class="holdable flex min-h-11 w-full items-center justify-between gap-3 text-left fs-14"
 						onclick={() => openDetail(row.instance)}
 					>
 						<span

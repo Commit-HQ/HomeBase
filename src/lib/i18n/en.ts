@@ -379,6 +379,7 @@ export const en: Messages = {
 		done: 'Done',
 		doneBy: (name, time) => `${name}: done at ${time}`,
 		doneByOn: (name, date) => `${name}: done ${date}`,
+		notDone: 'Not done yet',
 		tomorrow: 'Move to tomorrow',
 		edit: 'Edit',
 		delete: 'Delete',
@@ -456,7 +457,7 @@ export const en: Messages = {
 		offered: 'On the list before',
 		needed: 'on the list',
 		undo: 'Undo',
-		edit: (text) => `Edit: ${text}`,
+		options: (name) => `Options: ${name}`,
 		itemTitle: 'Edit',
 		itemText: 'What',
 		addedBy: (name) => `Added by ${name}`,
@@ -482,22 +483,33 @@ export const en: Messages = {
 		sortings: {
 			added: 'As it was added',
 			abc: 'Alphabetically',
-			route: 'As you tick it off in the shop'
+			route: 'As you tick it off in the shop',
+			custom: 'Your own order'
 		},
 		sortingHints: {
 			added: 'The newest is on top.',
 			abc: '',
-			route: 'The list remembers that order and in time follows your way through the shop.'
+			route: 'The list remembers that order and in time follows your way through the shop.',
+			custom: 'Hold a thing and drag it to its place. New ones are on top.'
 		},
 		learned: (trips) =>
 			trips === 0
 				? 'It learns from the very first trip.'
 				: `Learned from ${plural(trips, 'trip')}.`,
+		orderItems: 'Change the order',
+		orderLists: 'Order of the lists',
+		orderOf: (name) => `Order: ${name}`,
+		nowCustom: 'The list is now in your own order.',
 		deleteList: 'Delete list',
 		deleteTitle: 'Delete the list?',
 		deleteBody: (name) => `“${name}” and everything on it goes for everyone.`,
 		none: 'There are no lists.',
 		offline: 'No internet — changes are waiting.'
+	},
+	order: {
+		up: (name) => `Move up: ${name}`,
+		down: (name) => `Move down: ${name}`,
+		moved: (name, place, count) => `${name}: ${place} of ${count}`
 	},
 	diagnostics: {
 		title: 'Diagnostics',

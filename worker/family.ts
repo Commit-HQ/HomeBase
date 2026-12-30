@@ -279,7 +279,10 @@ export const migrations: string[] = [
 	 UPDATE meta SET value = CAST(CAST(value AS INTEGER) + (SELECT COUNT(*) FROM list_items) AS TEXT)
 		WHERE key = 'rev';`,
 	// 8: each device's language (0.8.0), which its pushes are written in. The app was Croatian only before.
-	`ALTER TABLE devices ADD COLUMN language TEXT NOT NULL DEFAULT 'hr';`
+	`ALTER TABLE devices ADD COLUMN language TEXT NOT NULL DEFAULT 'hr';`,
+	// 9: a list's own order (0.9.0; JSON, ids of its things). Empty until someone moves one, which is also what an
+	// app takes a list without it for, so no list needs a new rev.
+	`ALTER TABLE lists ADD COLUMN item_order TEXT NOT NULL DEFAULT '[]';`
 ];
 
 /** What a WebSocket remembers across hibernation: whose it is, so removing a device closes it. */
@@ -809,7 +812,8 @@ export class Family extends DurableObject<Env> {
 	private async putRecord(request: Request, session: Session, name: string, recordId: string) {
 		if (!isEntityName(name) || !entities[name].direct) fail(404, 'not_found');
 		const kind = entity(name);
-		const body = await readJson(request);
+		// A list may bring the order of everything on it.
+		const body = await readJson(request, name === 'lists' ? 64 * 1024 : undefined);
 		if (body.id !== undefined && body.id !== recordId) invalid();
 		const meta: Meta = { by: session.memberId, at: this.clock() };
 		await this.change(() =>

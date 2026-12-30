@@ -9,6 +9,7 @@
 	import { formatRelative } from '#lib/time';
 	import { readDay, viewHref, viewOf } from '#lib/views/nav.ts';
 	import { monthTitle } from '#lib/views/words.ts';
+	import { holdDay, holdOccurrence } from './hold.ts';
 	import { clock, openDetail, toggleFilter, ui } from './ui.svelte.ts';
 
 	const today = $derived(clock.today);
@@ -47,8 +48,9 @@
 				<a
 					href={viewHref(view, day.date, today, true)}
 					aria-current={day.isToday ? 'date' : undefined}
+					{@attach holdDay(() => day)}
 					class={[
-						'flex h-8 items-center justify-center text-[12px]',
+						'holdable flex h-8 items-center justify-center text-[12px]',
 						inBand && 'bg-fill',
 						inBand && day.date.dayOfWeek === 1 && 'rounded-l-full',
 						inBand && day.date.dayOfWeek === 7 && 'rounded-r-full',
@@ -101,7 +103,8 @@
 	{#if next}
 		<button
 			type="button"
-			class="w-full rounded-card bg-canvas px-3.5 py-3 text-left"
+			{@attach holdOccurrence(() => next.instance)}
+			class="holdable w-full rounded-card bg-canvas px-3.5 py-3 text-left"
 			onclick={() => openDetail(next.instance)}
 		>
 			<span class="block fs-11 font-bold tracking-[0.06em] text-ink-muted uppercase">

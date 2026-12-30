@@ -46,6 +46,7 @@
 
 <nav
 	aria-label={t.nav.label}
+	data-bottom-bar
 	class="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
 >
 	<div class="mx-auto grid h-[88px] max-w-[30rem] grid-cols-5 items-start pt-2.5">

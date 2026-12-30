@@ -8,6 +8,7 @@ import {
 	maxItems,
 	maxListNameLength,
 	maxLists,
+	maxOrder,
 	nextPaper,
 	papers,
 	sortings,
@@ -28,6 +29,8 @@ interface ListRow extends Record<string, SqlStorageValue> {
 	sort: number;
 	color: string;
 	sorting: string;
+	/** JSON: ids of its things. */
+	item_order: string;
 	rev: number;
 	updated_at: number;
 	updated_by: string | null;
@@ -56,6 +59,7 @@ const listRecord = (row: ListRow): List => ({
 	sort: row.sort,
 	color: row.color as Paper,
 	sorting: row.sorting as Sorting,
+	order: JSON.parse(row.item_order) as string[],
 	...synced(row)
 });
 
@@ -95,15 +99,34 @@ const moment = (value: unknown) =>
 			? (value as number)
 			: invalid();
 
+/** Ids of things, each once. Whether they're still there doesn't matter: one deleted meanwhile is skipped. */
+function idsOf(value: unknown) {
+	if (value === undefined) return undefined;
+	if (!Array.isArray(value) || value.length > maxOrder) return invalid();
+	const ids = value.map(id);
+	return new Set(ids).size === ids.length ? ids : invalid();
+}
+
+/** A place among the lists. */
+const place = (value: unknown) =>
+	value === undefined
+		? undefined
+		: Number.isSafeInteger(value) && (value as number) >= 0
+			? (value as number)
+			: invalid();
+
 const readList = (store: Store, listId: string) =>
 	one(store.rows<ListRow>('SELECT * FROM lists WHERE id = ?', listId).map(listRecord));
 
-export const lists: Entity<Required<ListInput>, List> = {
+/** `sort` is null for a new list, which goes last. */
+type ListWrite = Required<Omit<ListInput, 'sort'>> & { sort: number | null };
+
+export const lists: Entity<ListWrite, List> = {
 	table: 'lists',
 	direct: true,
 	validate(store, listId, body) {
 		id(listId);
-		onlyKeys(body, ['name', 'color', 'sorting']);
+		onlyKeys(body, ['name', 'color', 'sorting', 'order', 'sort']);
 		const existing = readList(store, listId);
 		if (existing?.deleted) fail(410, 'deleted');
 		const name =
@@ -112,27 +135,44 @@ export const lists: Entity<Required<ListInput>, List> = {
 				: words(body.name, maxListNameLength, 'name');
 		const color = oneOf(papers, body.color);
 		const sorting = oneOf(sortings, body.sorting) ?? existing?.sorting ?? 'added';
-		if (existing) return { name, color: color ?? existing.color, sorting };
+		const order = idsOf(body.order) ?? existing?.order ?? [];
+		const sort = place(body.sort) ?? existing?.sort ?? null;
+		if (existing) return { name, color: color ?? existing.color, sorting, order, sort };
 		const others = store.rows<{ color: Paper }>('SELECT color FROM lists WHERE deleted = 0');
 		if (others.length >= maxLists) fail(409, 'too_many_lists');
 		// An app from before lists had papers names none.
-		return { name, color: color ?? nextPaper(others.map((list) => list.color)), sorting };
+		return {
+			name,
+			color: color ?? nextPaper(others.map((list) => list.color)),
+			sorting,
+			order,
+			sort
+		};
 	},
-	write(store, listId, { name, color, sorting }, meta) {
+	write(store, listId, { name, color, sorting, order, sort }, meta) {
 		const existing = readList(store, listId);
-		if (existing?.name === name && existing.color === color && existing.sorting === sorting)
+		const ids = JSON.stringify(order);
+		if (
+			existing?.name === name &&
+			existing.color === color &&
+			existing.sorting === sorting &&
+			existing.sort === sort &&
+			JSON.stringify(existing.order) === ids
+		)
 			return [];
 		const rev = store.nextRev();
-		// A new list goes last; a changed one keeps its place.
+		// A new list goes last; a changed one keeps its place, unless it's the place that changed.
 		store.rows(
-			`INSERT INTO lists (id, name, sort, color, sorting, rev, updated_at, updated_by)
-			 VALUES (?1, ?2, (SELECT COALESCE(MAX(sort), -1) + 1 FROM lists), ?3, ?4, ?5, ?6, ?7)
-			 ON CONFLICT (id) DO UPDATE SET name = ?2, color = ?3, sorting = ?4, rev = ?5, updated_at = ?6,
-			   updated_by = ?7`,
+			`INSERT INTO lists (id, name, sort, color, sorting, item_order, rev, updated_at, updated_by)
+			 VALUES (?1, ?2, COALESCE(?3, (SELECT COALESCE(MAX(sort), -1) + 1 FROM lists)), ?4, ?5, ?6, ?7, ?8, ?9)
+			 ON CONFLICT (id) DO UPDATE SET name = ?2, sort = COALESCE(?3, sort), color = ?4, sorting = ?5,
+			   item_order = ?6, rev = ?7, updated_at = ?8, updated_by = ?9`,
 			listId,
 			name,
+			sort,
 			color,
 			sorting,
+			ids,
 			rev,
 			meta.at,
 			meta.by

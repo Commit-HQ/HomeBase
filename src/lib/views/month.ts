@@ -210,6 +210,13 @@ export function monthView({
 				label: t.views.dayLabel(longDate(day.date, today), said)
 			};
 		});
-		return { start: week.start, open, cells, bars, hiddenBars: hidden, lanes };
+		return {
+			start: week.start,
+			open,
+			cells,
+			bars,
+			hiddenBars: hidden,
+			lanes
+		};
 	});
 }

@@ -306,6 +306,7 @@ describe('the step to languages', () => {
 		await runInDurableObject(family(), (instance: Family, state) => {
 			const { sql } = state.storage;
 			dropLanguage(sql);
+			sql.exec('ALTER TABLE lists DROP COLUMN item_order');
 			sql.exec(
 				"INSERT INTO members (id, name, color, glyph, sort, rev, updated_at) VALUES ('ana', 'Ana', 'blue', 'A', 0, 3, 1)"
 			);

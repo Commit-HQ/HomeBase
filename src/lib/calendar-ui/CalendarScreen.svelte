@@ -16,6 +16,7 @@
 	import { readDay, step, swipeDirection, viewHref, viewOf, type View } from '#lib/views/nav.ts';
 	import { longDate, monthTitle } from '#lib/views/words.ts';
 	import CalendarHeader from './CalendarHeader.svelte';
+	import { holdDay } from './hold.ts';
 	import Deadlines from './Deadlines.svelte';
 	import MonthGrid from './MonthGrid.svelte';
 	import NowStrip from './NowStrip.svelte';
@@ -121,7 +122,6 @@
 		</p>
 	{/if}
 {/if}
-
 <!-- A swipe is a shortcut for ‹ and ›, which are buttons above. -->
 <div role="presentation" class="touch-pan-y" {ontouchstart} {ontouchend} data-calendar={view}>
 	{#if month}
@@ -136,7 +136,8 @@
 					<a
 						href={dayHref(day)}
 						aria-current={day.equals(date) ? 'page' : undefined}
-						class="flex min-h-12 flex-col items-center justify-center py-1"
+						class="holdable flex min-h-12 flex-col items-center justify-center py-1"
+						{@attach holdDay(() => ({ date: day }))}
 					>
 						<span class="text-[11px] font-medium text-ink-faint">
 							{t.weekdaysShort[day.dayOfWeek - 1]}

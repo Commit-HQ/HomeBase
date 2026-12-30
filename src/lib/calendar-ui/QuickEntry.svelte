@@ -1,9 +1,8 @@
 <script lang="ts">
 	// The quick entry: one field to write or dictate in, "Understood" with what the parser
 	// took from it, row by row, and Save. A tap on a row fixes it (EntryForm). Saved at once on this phone and
-	// sent when there's a network (the outbox). The time from + to Save is kept on this device for
+	// sent when there's a network (the outbox). Opened by holding a day, it's for that day unless the words say another. The time from + to Save is kept on this device for
 	// /dijagnostika (a median under 5 s).
-	import { parse } from '#lib/calendar';
 	import { recordEntry } from '#lib/entry-timer.ts';
 	import { language, t } from '#lib/i18n';
 	import { createEvent } from '#lib/store/actions.ts';
@@ -14,12 +13,14 @@
 		draftOf,
 		draftProblem,
 		fieldsOfDraft,
+		parseAt,
 		withLocks,
 		type Draft,
 		type RowKey
 	} from '#lib/views/entry.ts';
 	import EntryForm from './EntryForm.svelte';
-	import { clock, say } from './ui.svelte.ts';
+	import { shortDate } from '#lib/views/words.ts';
+	import { clock, say, ui } from './ui.svelte.ts';
 
 	let { open = $bindable(false), opener }: { open?: boolean; opener?: HTMLElement | null } =
 		$props();
@@ -31,9 +32,17 @@
 	let openedAt = 0;
 
 	const members = $derived(calendar.members);
-	const parsed = $derived(parse(text, clock.now.toPlainDateTime(), members, language));
+	const parsed = $derived(parseAt(text, clock.now.toPlainDateTime(), members, language, ui.spot));
 	const draft = $derived(withLocks(draftOf(parsed), locks));
 	const problem = $derived(draftProblem(draft));
+	/** The day that was held, and the hour, for the sheet's top. */
+	const where = $derived(
+		ui.spot
+			? [shortDate(Temporal.PlainDate.from(ui.spot.date), clock.today), ui.spot.time]
+					.filter(Boolean)
+					.join(' · ')
+			: undefined
+	);
 	const started = $derived(text.trim().length > 0 || locked.length > 0);
 
 	$effect(() => {
@@ -70,7 +79,7 @@
 	}
 </script>
 
-<Sheet bind:open title={t.entry.title} {opener}>
+<Sheet bind:open title={t.entry.title} badge={where} {opener}>
 	<label class="block">
 		<span class="mb-1.5 block fs-13 font-medium text-ink-muted">{t.entry.label}</span>
 		<!-- svelte-ignore a11y_autofocus: the sheet exists to type into; the keyboard should be up at once. -->

@@ -2,32 +2,41 @@
 	// One list, a post-it in its colour: the field on top, what's still needed under it, in the order chosen
 	// for the list, and what's ticked off below. A tap anywhere on a row ticks it. It stays in its place, crossed
 	// out, for a moment, so the tap is seen, and the next one doesn't land on a row that has just moved up. Ticked
-	// rows come back with a tap. While something is typed, the field offers what was on the list before (an ARIA
+	// rows come back with a tap. A row held offers what its ⋮ does; held and dragged, it goes where it's dropped, and
+	// the list is then in the family's own order. While something is typed, the field offers what was on the list before (an ARIA
 	// combobox, whose focus never leaves the field, so the phone's keyboard stays).
 	import { hush, say } from '#lib/calendar-ui/ui.svelte.ts';
 	import { t } from '#lib/i18n';
 	import type { ListItem } from '#lib/lists.ts';
 	import { calendar } from '#lib/store/app.ts';
-	import { addItem, again, clearDone, tick, untick } from '#lib/store/lists.ts';
+	import { addItem, again, clearDone, moveItem, tick, untick } from '#lib/store/lists.ts';
+	import { under } from '#lib/ui/actions.svelte.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { hold } from '#lib/ui/hold.ts';
 	import Paper from '#lib/ui/Paper.svelte';
 	import { additions, suggestions, type ListView } from '#lib/views/lists.ts';
 	import { onDestroy, tick as drawn } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { editList } from './state.svelte.ts';
+	import { itemActions, listActions, sayOrdered } from './state.svelte.ts';
 
 	let {
 		view,
 		titled,
-		onedit
+		count,
+		onedit,
+		onmove
 	}: {
 		view: ListView;
 		/** With its name and its own menu: beside other lists. */
 		titled: boolean;
+		/** How many lists there are. */
+		count: number;
 		onedit: (item: ListItem) => void;
+		/** The list itself dragged by its name, to right after another or to the front (null). */
+		onmove: (id: string, after: string | null) => Promise<unknown>;
 	} = $props();
 
 	const id = $props.id();
@@ -135,6 +144,12 @@
 		timers.add(timer);
 	}
 
+	async function move(id: string, after: string | null) {
+		const before = { id: view.id, sorting: view.sorting, ids: view.ids };
+		await moveItem(view, id, after);
+		sayOrdered(before);
+	}
+
 	function bringBack(item: ListItem) {
 		void again(item);
 		say(t.lists.back(item.text), {
@@ -147,7 +162,14 @@
 {#snippet row(item: ListItem, who: string | null, onchange: () => void)}
 	{const member = $derived(who ? members.get(who) : undefined)}
 	{const ticked = $derived(item.doneAt !== null)}
-	<li class="flex items-center border-line-soft not-last:border-b">
+	<li
+		data-row={item.id}
+		class="holdable flex items-center border-line-soft not-last:border-b"
+		{@attach hold(() => ({
+			onhold: (at) => itemActions(item, view, onedit, at),
+			onmove: ticked || open.length < 2 ? undefined : move
+		}))}
+	>
 		<label
 			class={[
 				'flex min-w-0 flex-1 cursor-pointer items-center gap-3.5',
@@ -183,9 +205,10 @@
 		</label>
 		<button
 			type="button"
-			aria-label={t.lists.edit(item.text)}
+			aria-label={t.lists.options(item.text)}
+			aria-haspopup="dialog"
 			class="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-ink-faint"
-			onclick={() => onedit(item)}
+			onclick={(event) => itemActions(item, view, onedit, under(event))}
 		>
 			<Icon name="more" size={20} />
 		</button>
@@ -196,6 +219,7 @@
 	aria-label={titled ? undefined : view.name}
 	aria-labelledby={titled ? `${id}-name` : undefined}
 	data-list={view.id}
+	data-row={titled ? view.id : undefined}
 	data-paper={view.color}
 	class={[
 		'relative isolate mx-3 px-4 pb-8 lg:mx-0',
@@ -206,7 +230,13 @@
 >
 	<Paper />
 	{#if titled}
-		<div class="mb-2 flex items-center justify-between gap-2">
+		<div
+			class="holdable mb-2 flex items-center justify-between gap-2"
+			{@attach hold(() => ({
+				onhold: (at) => listActions(view, count, at),
+				onmove: count > 1 ? onmove : undefined
+			}))}
+		>
 			<h2 id="{id}-name" class="min-w-0 truncate font-display text-xl font-semibold">
 				{view.name}
 				{#if view.open.length}
@@ -215,9 +245,10 @@
 			</h2>
 			<button
 				type="button"
-				aria-label={`${t.lists.editList}: ${view.name}`}
+				aria-label={t.lists.options(view.name)}
+				aria-haspopup="dialog"
 				class="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-ink-muted"
-				onclick={() => editList(view.id)}
+				onclick={(event) => listActions(view, count, under(event))}
 			>
 				<Icon name="more" size={20} />
 			</button>

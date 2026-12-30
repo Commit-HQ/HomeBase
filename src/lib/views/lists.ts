@@ -7,6 +7,7 @@ import {
 	firstListId,
 	fold,
 	lastTyped,
+	maxOrder,
 	nameOf,
 	nextPaper,
 	sameText,
@@ -24,6 +25,8 @@ export interface ListView {
 	name: string;
 	color: Paper;
 	sorting: Sorting;
+	/** The family's own order (`List.order`), also while the list is in another. */
+	ids: string[];
 	/** Whether it's stored: the first list isn't until something is put on it. */
 	made: boolean;
 	open: ListItem[];
@@ -47,7 +50,16 @@ const slip = 10 * 60_000;
 const remembered = ({ ticks, addedAt, updatedAt }: ListItem) =>
 	Boolean(ticks?.length) || updatedAt - addedAt > slip;
 
-function orderOf(sorting: Sorting, things: readonly ListItem[], now: number): ListView['order'] {
+function orderOf(
+	{ sorting, ids }: Pick<ListView, 'sorting' | 'ids'>,
+	things: readonly ListItem[],
+	now: number
+): ListView['order'] {
+	if (sorting === 'custom') {
+		const place = new Map(ids.map((id, i) => [id, i]));
+		// What nobody has put anywhere yet is new: on top, newest first, where it isn't missed.
+		return (a, b) => (place.get(a.id) ?? -1) - (place.get(b.id) ?? -1) || byAdded(a, b);
+	}
 	if (sorting === 'abc')
 		// "2 mlijeka" is under M.
 		return (a, b) => alphabet.compare(nameOf(a.text), nameOf(b.text)) || byAdded(a, b);
@@ -64,7 +76,7 @@ function orderOf(sorting: Sorting, things: readonly ListItem[], now: number): Li
 }
 
 /**
- * The lists in the order they were made, with their things. `lists` has the deleted ones too: a family that never
+ * The lists in their order (`List.sort`), with their things. `lists` has the deleted ones too: a family that never
  * had any sees the first one (`first`, its name), ready to type in; one that deleted all of theirs doesn't. The
  * deleted things are remembered (`gone`). `now` (ms) tells a trip that's still going on from a finished one.
  */
@@ -84,12 +96,13 @@ export function listViews(
 		? lists
 				.filter(({ deleted }) => !deleted)
 				.sort((a, b) => a.sort - b.sort || (a.id < b.id ? -1 : 1))
-				// This phone may still hold a list as it was before lists had papers, until its first sync.
-				.map(({ id, name, color = 'yellow', sorting = 'added' }) => ({
+				// This phone may still hold a list as it was before lists had papers, or an order of their own.
+				.map(({ id, name, color = 'yellow', sorting = 'added', order = [] }) => ({
 					id,
 					name,
 					color,
 					sorting,
+					ids: order,
 					made: true
 				}))
 		: [
@@ -98,13 +111,14 @@ export function listViews(
 					name: first,
 					color: nextPaper([]),
 					sorting: 'added' as const,
+					ids: [],
 					made: false
 				}
 			];
 	return shown.map((list) => {
 		const things = own.get(list.id) ?? [];
 		const kept = things.filter(({ deleted }) => !deleted);
-		const order = orderOf(list.sorting, things, now);
+		const order = orderOf(list, things, now);
 		return {
 			...list,
 			open: kept.filter(({ doneAt }) => doneAt === null).sort(order),
@@ -114,6 +128,12 @@ export function listViews(
 		};
 	});
 }
+
+/** Every thing of a list as it stands now, as `List.order` keeps it: those ticked off and deleted in their places. */
+export const idsInOrder = ({ open, done, gone, order }: ListView): string[] =>
+	[...open, ...done, ...gone.slice(0, Math.max(0, maxOrder - open.length - done.length))]
+		.sort(order)
+		.map(({ id }) => id);
 
 type Things = Pick<ListView, 'open' | 'done' | 'gone'>;
 

@@ -4,6 +4,7 @@
 import type { EntityRecord } from '../api.ts';
 import {
 	itemAfter,
+	movedAfter,
 	nextPaper,
 	type ItemInput,
 	type List,
@@ -11,7 +12,7 @@ import {
 	type ListItem
 } from '../lists.ts';
 import { session } from '../session.svelte.ts';
-import type { ListView } from '../views/lists.ts';
+import { idsInOrder, type ListView } from '../views/lists.ts';
 import { calendar } from './app.ts';
 
 const me = () => session.me?.member.id ?? null;
@@ -27,12 +28,41 @@ export function saveList(id: string, fields: ListInput) {
 		name: '',
 		sort: Math.max(-1, ...lists.map((list) => list.sort)) + 1,
 		color: nextPaper([]),
-		sorting: 'added' as const
+		sorting: 'added' as const,
+		order: []
 	};
 	const record: List = { ...was, ...fields, id, ...synced() };
 	return calendar.write({ kind: 'put', entity: 'lists', id, body: fields }, [
 		{ entity: 'lists', record }
 	]);
+}
+
+/**
+ * A thing moved to right after another (`after`), or to the top. The list is from then on in the family's own
+ * order, which starts as the one it was in.
+ */
+export const moveItem = (view: ListView, id: string, after: string | null) =>
+	saveList(view.id, { sorting: 'custom', order: movedAfter(idsInOrder(view), id, after) });
+
+/**
+ * A list moved to right after another, or to the front. Only those whose place changes are written, and the first
+ * write shows them all, or they would change places one by one.
+ */
+export async function moveList(views: readonly ListView[], id: string, after: string | null) {
+	const ids = movedAfter(
+		views.map((view) => view.id),
+		id,
+		after
+	);
+	const moved = ids.flatMap((listId, sort): List[] => {
+		const list = calendar.lists.find((own) => own.id === listId);
+		return list && list.sort !== sort ? [{ ...list, sort, ...synced() }] : [];
+	});
+	for (const [i, { id, sort }] of moved.entries())
+		await calendar.write(
+			{ kind: 'put', entity: 'lists', id, body: { sort } },
+			moved.slice(i).map((record) => ({ entity: 'lists', record }))
+		);
 }
 
 export async function deleteList(id: string) {

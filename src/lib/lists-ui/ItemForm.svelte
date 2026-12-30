@@ -1,13 +1,13 @@
 <script lang="ts">
 	// One thing on a list: its words, who added it and who ticked it off, and Delete, which "Undo" takes back.
-	import { say } from '#lib/calendar-ui/ui.svelte.ts';
 	import { t } from '#lib/i18n';
 	import { cleanText, maxItemLength, type ListItem } from '#lib/lists.ts';
 	import { calendar } from '#lib/store/app.ts';
-	import { deleteItem, rename, restoreItem } from '#lib/store/lists.ts';
+	import { rename } from '#lib/store/lists.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import TextField from '#lib/ui/TextField.svelte';
 	import { untrack } from 'svelte';
+	import { removeItem } from './state.svelte.ts';
 
 	let { item, onclose }: { item: ListItem; onclose: () => void } = $props();
 
@@ -26,9 +26,8 @@
 	}
 
 	function remove() {
-		void deleteItem(item);
 		onclose();
-		say(t.lists.deleted, { label: t.lists.undo, run: () => void restoreItem(item) });
+		removeItem(item);
 	}
 </script>
 

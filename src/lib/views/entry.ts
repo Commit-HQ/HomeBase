@@ -9,6 +9,7 @@ import {
 	firstOnOrAfter,
 	hhmm,
 	isLastWeekdayOfMonth,
+	parse,
 	patternOf,
 	ruleOf,
 	weekOfMonth,
@@ -92,6 +93,39 @@ export function draftOfInstance(instance: Instance): Draft {
 		travelMin: event.travelMin,
 		profile: event.profile,
 		firstStep: event.firstStep
+	};
+}
+
+/** Where an entry was started from: a day held in the calendar, and the hour, where the day has hours. */
+export interface Spot {
+	date: string;
+	time: string | null;
+}
+
+/**
+ * What's typed, read where the entry was started. A date in words wins. Without one, and for a repeat, it's read
+ * as if it were that day: "zubar 17h" is then, and "svaki utorak" starts on the first Tuesday from there.
+ */
+export function parseAt(
+	text: string,
+	now: Temporal.PlainDateTime,
+	members: Parameters<typeof parse>[2],
+	language: Parameters<typeof parse>[3],
+	spot: Spot | null
+): Parsed {
+	const plain = parse(text, now, members, language);
+	const assumed = (guess: Guess) => guess === 'today' || guess === 'tomorrow';
+	if (!spot || !(plain.repeat || plain.guesses.some(assumed))) return plain;
+	const there = parse(
+		text,
+		Temporal.PlainDate.from(spot.date).toPlainDateTime(),
+		members,
+		language
+	);
+	return {
+		...there,
+		time: there.time ?? (there.kind === 'event' ? spot.time : null),
+		guesses: there.guesses.filter((guess) => !assumed(guess))
 	};
 }
 

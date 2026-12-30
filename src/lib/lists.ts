@@ -19,19 +19,25 @@ export const papers = [
 export type Paper = (typeof papers)[number];
 
 /**
- * How what's still needed is ordered: as it was put on the list, the last on top; by the alphabet; or as the
- * family ticks it off, learned from every trip (src/lib/views/route.ts).
+ * How what's still needed is ordered: as it was put on the list, the last on top; by the alphabet; as the
+ * family ticks it off, learned from every trip (src/lib/views/route.ts); or as the family put it itself, by hand
+ * (`List.order`).
  */
-export const sortings = ['added', 'abc', 'route'] as const;
+export const sortings = ['added', 'abc', 'route', 'custom'] as const;
 export type Sorting = (typeof sortings)[number];
 
-/** A synced list. Lists show in the order they were made (`sort`). */
+/** A synced list. Lists show by `sort`: in the order they were made, until someone moves one. */
 export interface List {
 	id: string;
 	name: string;
 	sort: number;
 	color: Paper;
 	sorting: Sorting;
+	/**
+	 * The ids of its things in the family's own order, for `sorting: 'custom'`. Those ticked off keep their place in
+	 * it, so what's needed again comes back to where it was. What isn't in it is new.
+	 */
+	order: string[];
 	rev: number;
 	updatedAt: number;
 	updatedBy: string | null;
@@ -68,6 +74,9 @@ export interface ListInput {
 	name?: string;
 	color?: Paper;
 	sorting?: Sorting;
+	order?: string[];
+	/** Its place among the lists. A new list goes last by itself. */
+	sort?: number;
 }
 
 /**
@@ -94,6 +103,8 @@ export const maxItemLength = 200;
 /** Far more than a family keeps; so a mistake can't fill the storage. */
 export const maxLists = 50;
 export const maxItems = 1000;
+/** How many ids `List.order` keeps: every thing a list can have, and what's left is for deleted ones. */
+export const maxOrder = 1200;
 /** Enough to learn from, and small enough to send with every change of a thing. */
 export const maxTicks = 10;
 
@@ -221,3 +232,9 @@ export const thingKey = (text: string) =>
 		.map((word) => (word.length > 3 ? word.replace(/(?<=..)[aeiou]+$/, '') : word))
 		.sort()
 		.join(' ');
+
+/** `ids` with `id` moved to right after `after`, or to the front when that's null. */
+export function movedAfter(ids: readonly string[], id: string, after: string | null): string[] {
+	const rest = ids.filter((other) => other !== id);
+	return rest.toSpliced(after === null ? 0 : rest.indexOf(after) + 1, 0, id);
+}

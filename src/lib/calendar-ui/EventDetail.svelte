@@ -30,6 +30,7 @@
 	import { doneByOccurrence, findInstance } from '#lib/views/status.ts';
 	import { doneText } from '#lib/views/words.ts';
 	import { answerDone } from './answer.ts';
+	import { untrack } from 'svelte';
 	import EntryForm from './EntryForm.svelte';
 	import { clock, say, ui } from './ui.svelte.ts';
 
@@ -59,6 +60,12 @@
 		mode = 'view';
 		notice = '';
 		edited = null;
+		// Held in the calendar, and what to do chosen there.
+		const start = ui.detail?.start;
+		untrack(() => {
+			if (start === 'edit') startEdit();
+			else if (start === 'delete') askDelete();
+		});
 	});
 
 	const today = $derived(clock.today);
@@ -98,6 +105,14 @@
 		edited = { ...draft, members: [...draft.members] };
 		notice = '';
 		mode = 'edit';
+	}
+
+	function askDelete() {
+		notice = '';
+		if (shown?.event.repeat) {
+			scopes = ['only', 'following', 'all'];
+			mode = 'delete-scope';
+		} else confirming = true;
 	}
 
 	function saveChanges() {
@@ -217,18 +232,7 @@
 					<Button variant="secondary" size="row" disabled={busy} onclick={startEdit}>
 						{t.detail.edit}
 					</Button>
-					<Button
-						variant="quiet"
-						size="row"
-						disabled={busy}
-						onclick={() => {
-							notice = '';
-							if (shown?.event.repeat) {
-								scopes = ['only', 'following', 'all'];
-								mode = 'delete-scope';
-							} else confirming = true;
-						}}
-					>
+					<Button variant="quiet" size="row" disabled={busy} onclick={askDelete}>
 						{t.detail.delete}
 					</Button>
 				</div>
