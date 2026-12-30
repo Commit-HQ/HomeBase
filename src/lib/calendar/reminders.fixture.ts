@@ -40,6 +40,32 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 
 export const reminderCases: ReminderCase[] = [
 	{
+		name: 'exact: at 13:45 that day and nothing else, whatever the profile and the way there',
+		event: {
+			id: id(90),
+			startDate: '2027-01-15',
+			startTime: '17:00',
+			travelMin: 20,
+			profile: 'uporno',
+			remind: { days: 0, time: '13:45' }
+		},
+		occurrence: '2027-01-15',
+		day: '2027-01-15',
+		expected: [['final', '2027-01-15T13:45+01:00']]
+	},
+	{
+		name: 'exact: days before is the calendar, across the spring change',
+		event: {
+			id: id(91),
+			kind: 'task',
+			startDate: '2027-03-30',
+			remind: { days: 3, time: '13:45' }
+		},
+		occurrence: '2027-03-30',
+		day: '2027-03-30',
+		expected: [['final', '2027-03-27T13:45+01:00']]
+	},
+	{
 		name: 'obično: the evening before and an hour before',
 		event: { id: id(1), startDate: '2027-01-15', startTime: '17:00', endTime: '18:00' },
 		occurrence: '2027-01-15',

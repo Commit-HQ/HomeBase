@@ -360,6 +360,22 @@ export const hr = {
 		dateLabel: 'Datum',
 		timeLabel: 'Sat',
 		endTimeLabel: 'Do',
+		/** An exact time to be reminded at. */
+		remindExact: 'U točno vrijeme',
+		remindExactHint: 'odaberi dan i sat obavijesti',
+		remindDate: 'Dan obavijesti',
+		remindTime: 'Sat obavijesti',
+		remindAt: (day: string, time: string) => `${day} u ${time}`,
+		daysBefore: (days: number) =>
+			days === 0 ? 'Isti dan' : days === 1 ? 'Dan prije' : `${days} dana prije`,
+		remindAgain:
+			'Ako nitko ne dodirne Gotovo, zazvoni još 3 puta, svakih 10 minuta. Tiho zvoni samo jednom.',
+		remindPast: 'To vrijeme je već prošlo.',
+		/** Under an entry started on a day: what's on it already. */
+		thatDay: 'Taj dan već imate',
+		openDay: 'Otvori dan',
+		openWeek: 'Otvori tjedan',
+		newOnDay: 'Novi događaj',
 		ok: 'U redu',
 		saved: 'Spremljeno.',
 		queued: 'Spremljeno. Šalje se kad bude interneta.'
@@ -372,20 +388,21 @@ export const hr = {
 	/** What a profile does, under it, for an event with a time, all day, or a task. */
 	reminderSummary: {
 		obicno: {
-			timed: 'večer prije u 20:00 i sat prije',
-			travel: 'večer prije u 20:00 i sat prije polaska',
+			timed: (at: string) => `večer prije u 20:00 i sat prije, u ${at}`,
+			travel: (at: string) => `večer prije u 20:00 i sat prije polaska, u ${at}`,
 			allDay: 'večer prije u 20:00 i u 7:00',
 			task: 'večer prije u 20:00 i u 8:00'
 		},
 		uporno: {
-			timed: '3, 2 i 1 dan prije, večer prije, ujutro i pola sata prije',
-			travel: '3, 2 i 1 dan prije, večer prije, ujutro i pola sata prije polaska',
+			timed: (at: string) => `3, 2 i 1 dan prije, večer prije, ujutro i pola sata prije, u ${at}`,
+			travel: (at: string) =>
+				`3, 2 i 1 dan prije, večer prije, ujutro i pola sata prije polaska, u ${at}`,
 			allDay: '3, 2 i 1 dan prije, večer prije i u 7:30',
 			task: '3, 2 i 1 dan prije, večer prije, u 8:00 i u 8:30'
 		},
 		tiho: {
-			timed: 'samo kad počne, jednom',
-			travel: 'samo kad treba krenuti, jednom',
+			timed: (at: string) => `samo jednom, kad počne, u ${at}`,
+			travel: (at: string) => `samo jednom, kad treba krenuti, u ${at}`,
 			allDay: 'samo u 8:00, jednom',
 			task: 'samo u 9:00, jednom'
 		}

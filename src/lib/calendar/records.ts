@@ -9,6 +9,15 @@ export type EventKind = 'event' | 'task';
 export const profiles = ['obicno', 'uporno', 'tiho'] as const;
 export type Profile = (typeof profiles)[number];
 
+/** An exact time to remind at, in place of the profile's: `HH:MM`, this many days before the occurrence's day. */
+export interface Remind {
+	days: number;
+	time: string;
+}
+
+/** The earliest an exact reminder may come, in days before. */
+export const maxRemindDays = 60;
+
 /** What every synced record carries. `deleted` is a tombstone, which sync delivers too. */
 export interface Synced {
 	rev: number;
@@ -34,6 +43,8 @@ export interface EventFields {
 	firstStep: string | null;
 	travelMin: number | null;
 	profile: Profile;
+	/** An exact time to remind at. Missing in what an app from before 0.10.0 kept, which is none. */
+	remind?: Remind | null;
 	repeat: Repeat | null;
 	/** "vodi": the adult who takes a child. */
 	lead: string | null;
@@ -97,6 +108,13 @@ export function eventProblem(event: EventFields): string | null {
 	if (span + 1 > maxSpanDays) return 'too_long';
 	if (event.kind === 'task' && (startTime !== null || endTime !== null || span !== 0))
 		return 'task_with_time';
+	const remind = event.remind ?? null;
+	if (
+		remind &&
+		!(Number.isInteger(remind.days) && remind.days >= 0 && remind.days <= maxRemindDays)
+	)
+		return 'remind';
+	if (remind && !isTime(remind.time)) return 'remind';
 	if (startTime === null && endTime !== null) return 'end_without_start';
 	if (startTime !== null && endTime === null && span !== 0) return 'end_without_time';
 	// Compared on the wall clock: on the spring night 02:00–03:00 are the same instant, still an hour long.

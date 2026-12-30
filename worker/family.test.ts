@@ -29,12 +29,16 @@ const dropReminders = (sql: SqlStorage) => {
 		sql.exec(`ALTER TABLE members DROP COLUMN ${column}`);
 };
 
+/** What step 10 added. */
+const dropRemind = (sql: SqlStorage) => sql.exec('ALTER TABLE events DROP COLUMN remind');
+
 /** What step 8 added. */
 const dropLanguage = (sql: SqlStorage) => sql.exec('ALTER TABLE devices DROP COLUMN language');
 
 /** What step 6 added. */
 const listTables = ['lists', 'list_items'];
 const dropLists = (sql: SqlStorage) => {
+	dropRemind(sql);
 	dropLanguage(sql);
 	for (const table of listTables) sql.exec(`DROP TABLE ${table}`);
 };
@@ -222,6 +226,22 @@ describe('the step to reminders', () => {
 	});
 });
 
+describe('the step to exact reminders', () => {
+	it('leaves every event of a 0.9.0 family as it was, without one', async () => {
+		await runInDurableObject(family(), (instance: Family, state) => {
+			const { sql } = state.storage;
+			dropRemind(sql);
+			sql.exec(
+				"INSERT INTO events (id, kind, title, start_date, end_date, start_time, profile, rev, updated_at) VALUES ('zubar', 'event', 'Zubar', '2027-01-04', '2027-01-04', '17:00', 'uporno', 4, 1)"
+			);
+			const [before] = sql.exec('SELECT * FROM events').toArray();
+			sql.exec('UPDATE schema_version SET version = 9');
+			(instance as unknown as { migrate(): void }).migrate();
+			expect(sql.exec('SELECT * FROM events').toArray()).toEqual([{ ...before, remind: null }]);
+		});
+	});
+});
+
 describe('GET /api/ws', () => {
 	it('refuses a handshake from another site, or without an origin', async () => {
 		expect((await connect({ Origin: 'https://evil.example' })).status).toBe(403);
@@ -307,6 +327,7 @@ describe('the step to languages', () => {
 			const { sql } = state.storage;
 			dropLanguage(sql);
 			sql.exec('ALTER TABLE lists DROP COLUMN item_order');
+			dropRemind(sql);
 			sql.exec(
 				"INSERT INTO members (id, name, color, glyph, sort, rev, updated_at) VALUES ('ana', 'Ana', 'blue', 'A', 0, 3, 1)"
 			);

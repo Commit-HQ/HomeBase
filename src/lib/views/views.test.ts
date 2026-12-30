@@ -13,12 +13,15 @@ import {
 	editAll,
 	editFollowing,
 	fieldsOfDraft,
+	firstRemind,
 	moveDraft,
 	moveOnly,
 	parseAt,
+	remindDays,
 	rowsOf,
 	scopesFor,
-	setRepeat
+	setRepeat,
+	type Draft
 } from './entry.ts';
 import { gridHeight, timeGrid, toPx } from './grid.ts';
 import { monthView, openFit, type CellItem } from './month.ts';
@@ -342,13 +345,41 @@ describe('the quick entry', () => {
 			['Tko', 'Ema'],
 			['Podsjetnik', 'Obično']
 		]);
-		expect(rows.at(-1)!.notes).toEqual(['večer prije u 20:00 i sat prije']);
+		expect(rows.at(-1)!.notes).toEqual(['večer prije u 20:00 i sat prije, u 09:00']);
 		const more = parse('svaki utorak 18h bazen Ema vodi Tata put 20 min', at, members);
 		expect(
 			rowsOf(draftOf(more), { guesses: more.guesses, locked: new Set(), today, members }).map(
 				(row) => row.key
 			)
 		).toEqual(['when', 'time', 'what', 'who', 'reminder', 'repeat', 'lead', 'travel']);
+	});
+
+	it('offers an exact reminder at the time Normal would ask, and says its day and time', () => {
+		const now = zoned('2026-12-17', '14:45');
+		const draft = draftOf(parse('u subotu 10h rođendan', at, members));
+		expect(firstRemind(draft)).toEqual({ days: 0, time: '09:00' });
+		const row = (remind: Draft['remind'], patch: Partial<Draft> = {}) => {
+			const found = rowsOf(
+				{ ...draft, ...patch, remind },
+				{ guesses: [], locked: new Set(), today, members, now }
+			).find(({ key }) => key === 'reminder')!;
+			return [found.value, ...found.notes];
+		};
+		expect(row({ days: 1, time: '13:45' })).toEqual(['Sutra · petak, 18. prosinca u 13:45']);
+		expect(row({ days: 2, time: '13:45' })).toEqual([
+			'Danas · četvrtak, 17. prosinca u 13:45',
+			'To vrijeme je već prošlo.'
+		]);
+		const repeat = rule({ freq: 'weekly', days: [6] });
+		expect(row({ days: 2, time: '13:45' }, { repeat })).toEqual(['2 dana prije u 13:45']);
+		// The day chosen is never after the entry's, and an edit keeps it.
+		expect(remindDays(draft, '2026-12-25')).toBe(0);
+		expect(remindDays(draft, '2026-12-12')).toBe(7);
+		const saved = event('r', {
+			...fieldsOfDraft({ ...draft, remind: { days: 1, time: '13:45' } })
+		});
+		const [instance] = instances([saved], [], '2026-12-19', '2026-12-19');
+		expect(draftOfInstance(instance!).remind).toEqual({ days: 1, time: '13:45' });
 	});
 
 	it('writes a guess under its row, and a row fixed by a tap shows none', () => {

@@ -20,6 +20,8 @@ What HomeBase does on purpose, and why. When a change would go against one of th
 
 **Lists stay simple.** Colour and order are set once, in the list's form, or the order by dragging one thing. A list never rearranges itself while someone is shopping.
 
+**A tap on a day of the month starts an entry.** It's what people expect of a calendar's grid. What the day already has is under the field, and the day and the week are in the switch above.
+
 **Holding is a shortcut, never the only way.** Nothing on the screen says that something can be held, so whatever a long press or a right click does is also behind a visible button. It's one gesture with one meaning: what can be done with this. Things with a single action, such as a family member, don't have it.
 
 ## Language

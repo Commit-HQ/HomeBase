@@ -148,6 +148,7 @@ describe('events', () => {
 			firstStep: null,
 			travelMin: null,
 			profile: 'obicno',
+			remind: null,
 			repeat: { freq: 'weekly', interval: 1, until: null, count: null, days: [1, 3] },
 			lead: ana,
 			members: [ema],
@@ -189,6 +190,18 @@ describe('events', () => {
 		});
 	});
 
+	it('keep an exact reminder through an edit by an app that doesn’t know it, and drop it when told', async () => {
+		const { owner } = await setUp();
+		const path = `/api/events/${crypto.randomUUID()}`;
+		const base = { kind: 'event', title: 'X', startDate: '2027-01-04' };
+		const write = async (body: Record<string, unknown>) =>
+			(await json<Written<CalendarEvent>>(put(owner, path, body))).record.remind;
+		const remind = { days: 1, time: '13:45' };
+		expect(await write({ ...base, remind })).toEqual(remind);
+		expect(await write({ ...base, title: 'Y' })).toEqual(remind);
+		expect(await write({ ...base, title: 'Y', remind: null })).toBeNull();
+	});
+
 	it('refuses what doesn’t make sense, saying why', async () => {
 		const { owner, ema } = await setUp();
 		const path = `/api/events/${crypto.randomUUID()}`;
@@ -210,6 +223,13 @@ describe('events', () => {
 			[{ ...base, startTime: '10:00', endDate: '2027-01-05' }, '400 end_without_time'],
 			[{ ...base, start_date: '2027-01-04' }, '400 invalid'],
 			[{ ...base, profile: 'glasno' }, '400 invalid'],
+			[{ ...base, remind: { days: 0, time: '9:00' } }, '400 time'],
+			[{ ...base, remind: { days: -1, time: '09:00' } }, '400 remind'],
+			[{ ...base, remind: { days: 61, time: '09:00' } }, '400 remind'],
+			[{ ...base, remind: { days: 0.5, time: '09:00' } }, '400 remind'],
+			[{ ...base, remind: { time: '09:00' } }, '400 remind'],
+			[{ ...base, remind: { days: 0, time: '09:00', zone: 'UTC' } }, '400 invalid'],
+			[{ ...base, remind: '09:00' }, '400 invalid'],
 			[{ ...base, travelMin: 0 }, '400 invalid'],
 			[{ ...base, travelMin: 721 }, '400 invalid'],
 			[{ ...base, notes: 'x'.repeat(4001) }, '400 invalid'],

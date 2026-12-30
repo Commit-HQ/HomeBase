@@ -68,6 +68,20 @@ const records = (time: string, events = [dentist], confirmations: Confirmation[]
 });
 
 describe('"Now"', () => {
+	it('has an exact reminder that’s out days before, once', () => {
+		const trip = testEvent('put', {
+			title: 'Put',
+			startDate: '2027-01-20',
+			endDate: '2027-01-22',
+			members: ['tata'],
+			remind: { days: 6, time: '13:45' }
+		});
+		const names = (time: string) =>
+			nowView({ ...records(time, [trip]), me: 'tata' }).rows.map(({ name }) => name);
+		expect(names('13:44')).toEqual([]);
+		expect(names('13:45')).toEqual(['Put · Tata']);
+	});
+
 	const rows = (...args: Parameters<typeof records>) =>
 		nowView({ ...records(...args), me: 'tata' }).rows.map(
 			({ name, stage }) => `${name} — ${stage}`

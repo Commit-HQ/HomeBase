@@ -1,8 +1,11 @@
 <script lang="ts">
 	// The quick entry: one field to write or dictate in, "Understood" with what the parser
 	// took from it, row by row, and Save. A tap on a row fixes it (EntryForm). Saved at once on this phone and
-	// sent when there's a network (the outbox). Opened by holding a day, it's for that day unless the words say another. The time from + to Save is kept on this device for
+	// sent when there's a network (the outbox). Opened from a day, it's for that day unless the words say another,
+	// and until something is typed it shows what's on that day already. The time from + to Save is kept on this device for
 	// /dijagnostika (a median under 5 s).
+	import { goto } from '$app/navigation';
+	import { hhmm, instanceKey, instances } from '#lib/calendar';
 	import { recordEntry } from '#lib/entry-timer.ts';
 	import { language, t } from '#lib/i18n';
 	import { createEvent } from '#lib/store/actions.ts';
@@ -19,8 +22,9 @@
 		type RowKey
 	} from '#lib/views/entry.ts';
 	import EntryForm from './EntryForm.svelte';
+	import { viewHref } from '#lib/views/nav.ts';
 	import { shortDate } from '#lib/views/words.ts';
-	import { clock, say, ui } from './ui.svelte.ts';
+	import { clock, openDetail, say, ui, wide } from './ui.svelte.ts';
 
 	let { open = $bindable(false), opener }: { open?: boolean; opener?: HTMLElement | null } =
 		$props();
@@ -35,13 +39,18 @@
 	const parsed = $derived(parseAt(text, clock.now.toPlainDateTime(), members, language, ui.spot));
 	const draft = $derived(withLocks(draftOf(parsed), locks));
 	const problem = $derived(draftProblem(draft));
-	/** The day that was held, and the hour, for the sheet's top. */
+	/** The day it was opened from, and the hour, for the sheet's top. */
 	const where = $derived(
 		ui.spot
 			? [shortDate(Temporal.PlainDate.from(ui.spot.date), clock.today), ui.spot.time]
 					.filter(Boolean)
 					.join(' · ')
 			: undefined
+	);
+	const there = $derived(
+		open && ui.spot
+			? instances(calendar.events, calendar.overrides, ui.spot.date, ui.spot.date)
+			: []
 	);
 	const started = $derived(text.trim().length > 0 || locked.length > 0);
 
@@ -107,6 +116,43 @@
 		<p class="mt-3 fs-14 text-ink-muted">{t.entry.tapToFix}</p>
 	{:else}
 		<p class="mt-4 fs-14 leading-relaxed text-ink-muted">{t.entry.examples}</p>
+		{#if ui.spot}
+			{const spot = $derived(ui.spot)}
+			<section class="mt-4" data-that-day>
+				{#if there.length}
+					<h3 class="mb-1 fs-15 font-semibold">{t.entry.thatDay}</h3>
+					<ul>
+						{#each there as instance (instanceKey(instance))}
+							<li>
+								<button
+									type="button"
+									class="flex min-h-11 w-full items-center gap-3 text-left fs-15"
+									onclick={() => {
+										open = false;
+										openDetail(instance);
+									}}
+								>
+									{#if !instance.allDay}
+										<span class="shrink-0 text-ink-muted">{hhmm(instance.start)}</span>
+									{/if}
+									<span class="min-w-0 font-medium break-words">{instance.event.title}</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<Button
+					variant="quiet"
+					size="row"
+					onclick={() => {
+						open = false;
+						void goto(viewHref('day', Temporal.PlainDate.from(spot.date), clock.today, wide()));
+					}}
+				>
+					{t.entry.openDay}
+				</Button>
+			</section>
+		{/if}
 	{/if}
 
 	<div class="mt-5 grid">

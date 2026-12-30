@@ -30,7 +30,8 @@ import {
 	type EventFields,
 	type Override,
 	type OverrideFields,
-	type Profile
+	type Profile,
+	type Remind
 } from '#lib/calendar';
 import { maxMembers } from '#lib/members.ts';
 import { fail, fields, id, invalid, member, string } from './http.ts';
@@ -127,16 +128,25 @@ const eventKeys = [
 	'firstStep',
 	'travelMin',
 	'profile',
+	'remind',
 	'repeat',
 	'lead',
 	'members'
 ] as const;
 
+/** An exact reminder; `eventProblem` checks its numbers. */
+function readRemind(value: unknown): Remind {
+	const body = fields(value);
+	for (const key of Object.keys(body)) if (key !== 'days' && key !== 'time') invalid();
+	return { days: body.days as number, time: time(body.time) };
+}
+
 /**
  * An event or task as the app sends it, whole (a PUT replaces it): `kind`, `title` and `startDate` are
- * required, the rest default to an all-day, one-day, non-repeating "Normal" event without members.
+ * required, the rest default to an all-day, one-day, non-repeating "Normal" event without members. An app from before
+ * exact reminders doesn't send `remind`: its edit leaves the one `before` had.
  */
-export function readEvent(store: Store, body: Fields): EventFields {
+export function readEvent(store: Store, body: Fields, before?: CalendarEvent): EventFields {
 	onlyKeys(body, eventKeys);
 	const kind = body.kind === 'event' || body.kind === 'task' ? body.kind : invalid();
 	const title = line(body.title, maxTitleLength);
@@ -178,6 +188,8 @@ export function readEvent(store: Store, body: Fields): EventFields {
 		firstStep,
 		travelMin,
 		profile,
+		remind:
+			body.remind === undefined ? (before?.remind ?? null) : nullable(body.remind, readRemind),
 		repeat,
 		lead,
 		members: memberIds
@@ -207,6 +219,7 @@ interface EventRow extends Record<string, SqlStorageValue> {
 	first_step: string | null;
 	travel_min: number | null;
 	profile: Profile;
+	remind: string | null;
 	repeat: string | null;
 	lead_member: string | null;
 	rev: number;
@@ -328,6 +341,7 @@ function eventRecords(store: Store, rows: EventRow[]): CalendarEvent[] {
 		firstStep: row.first_step,
 		travelMin: row.travel_min,
 		profile: row.profile,
+		remind: row.remind === null ? null : (JSON.parse(row.remind) as Remind),
 		repeat: row.repeat === null ? null : (readRepeat(JSON.parse(row.repeat)) ?? null),
 		lead: row.lead_member,
 		members: members.get(row.id) ?? [],
@@ -497,11 +511,12 @@ export function writeEvent(
 	const rev = store.nextRev();
 	store.rows(
 		`INSERT INTO events (id, kind, title, notes, start_date, end_date, start_time, end_time, first_step,
-		   travel_min, profile, repeat, lead_member, rev, updated_at, updated_by)
-		 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+		   travel_min, profile, repeat, lead_member, rev, updated_at, updated_by,
+		   remind)
+		 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
 		 ON CONFLICT (id) DO UPDATE SET kind = ?2, title = ?3, notes = ?4, start_date = ?5, end_date = ?6,
 		   start_time = ?7, end_time = ?8, first_step = ?9, travel_min = ?10, profile = ?11, repeat = ?12,
-		   lead_member = ?13, rev = ?14, updated_at = ?15, updated_by = ?16`,
+		   lead_member = ?13, rev = ?14, updated_at = ?15, updated_by = ?16, remind = ?17`,
 		eventId,
 		input.kind,
 		input.title,
@@ -517,14 +532,17 @@ export function writeEvent(
 		input.lead,
 		rev,
 		meta.at,
-		meta.by
+		meta.by,
+		input.remind ? JSON.stringify(input.remind) : null
 	);
 	writeEventMembers(store, eventId, input.members, existing?.members ?? []);
 	// Moved: a push still waiting for a busy service would go out with the old time. Other edits leave it be, as
 	// a reminder with an old title is worth more than none.
 	if (
 		existing &&
-		(existing.startDate !== input.startDate || existing.startTime !== input.startTime)
+		(existing.startDate !== input.startDate ||
+			existing.startTime !== input.startTime ||
+			!sameJson(existing.remind, input.remind))
 	)
 		dropPushes(store, eventId);
 	const changes: Change[] = [
@@ -550,7 +568,7 @@ const events: Entity<EventFields, CalendarEvent> = {
 	direct: true,
 	validate: (store, eventId, body) => {
 		id(eventId);
-		return readEvent(store, body);
+		return readEvent(store, body, readEvent1(store, eventId));
 	},
 	write: writeEvent,
 	remove(store, eventId, meta) {

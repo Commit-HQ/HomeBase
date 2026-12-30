@@ -15,7 +15,7 @@ An entry has a local date and, if it isn't all day, a local time. Both belong to
 | **Event** | A first and last day (both included, at most 366 days), and optionally a start and an end time |
 | **Task**  | A deadline: one day, no time                                                                   |
 
-Either may have members, someone who leads, a first step, travel time, a reminder profile, and a repeat.
+Either may have members, someone who leads, a first step, travel time, a reminder profile or an exact reminder, and a repeat.
 
 ## Repeats
 
@@ -54,6 +54,8 @@ Everything counts from the **anchor**: the start, or the moment to leave when th
 | **Normal**     | `obicno`  | The evening before at 20:00; 60 min before the anchor                                                     | Yes        |
 | **Persistent** | `uporno`  | 9:00 three, two and one days before; the evening before at 20:00; 8:00 that day; 30 min before the anchor | Yes        |
 | **Quiet**      | `tiho`    | At the anchor                                                                                             | No         |
+
+An **exact reminder**, `remind: { days, time }`, takes the place of the profile's: one reminder at that time on the clock, that many days before (0 to 60) the occurrence's day. It belongs to the occurrence's day, so it moves with it, and a repeating entry gets it every time. It asks again like the last reminder of a profile, until someone answers.
 
 - **Asking again** means three more times, ten minutes apart, after the last reminder in the row.
 - **The evening before** is part of the evening review, so it isn't sent twice. The reviews come at 7:30 and 20:00, each person can turn them off, and an empty one isn't sent.

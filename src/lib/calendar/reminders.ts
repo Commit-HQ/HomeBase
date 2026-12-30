@@ -46,10 +46,12 @@ const priority: Record<ReminderKind, number> = { pre: 0, pm: 1, final: 2 };
  * An occurrence's reminders, in order: Normal the evening before at 20:00 and an hour before
  * the anchor; Persistent 9:00 three, two and one days before, the evening before, 8:00 that day and half an hour
  * before; Quiet at the anchor. None before the final one comes after it, and two at the same instant are one,
- * the more important (final, then the evening review, then the rest).
+ * the more important (final, then the evening review, then the rest). An exact time takes the place of them all.
  */
 export function reminderTimes(instance: Instance): ReminderTime[] {
 	const day = instance.start.toPlainDate();
+	const exact = instance.event.remind;
+	if (exact) return [{ kind: 'final', at: zoned(day.subtract({ days: exact.days }), exact.time) }];
 	const at = anchor(instance);
 	const before = (days: number, time: string) => zoned(day.subtract({ days }), time);
 	let times: ReminderTime[];

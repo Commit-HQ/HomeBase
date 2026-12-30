@@ -282,7 +282,10 @@ export const migrations: string[] = [
 	`ALTER TABLE devices ADD COLUMN language TEXT NOT NULL DEFAULT 'hr';`,
 	// 9: a list's own order (0.9.0; JSON, ids of its things). Empty until someone moves one, which is also what an
 	// app takes a list without it for, so no list needs a new rev.
-	`ALTER TABLE lists ADD COLUMN item_order TEXT NOT NULL DEFAULT '[]';`
+	`ALTER TABLE lists ADD COLUMN item_order TEXT NOT NULL DEFAULT '[]';`,
+	// 10: an event's exact reminder (0.10.0; JSON, src/lib/calendar/records.ts `Remind`). None until someone sets
+	// one, which is also what an app takes an event without it for, so no event needs a new rev.
+	`ALTER TABLE events ADD COLUMN remind TEXT;`
 ];
 
 /** What a WebSocket remembers across hibernation: whose it is, so removing a device closes it. */

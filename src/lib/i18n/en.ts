@@ -322,6 +322,20 @@ export const en: Messages = {
 		dateLabel: 'Date',
 		timeLabel: 'Time',
 		endTimeLabel: 'Until',
+		remindExact: 'At an exact time',
+		remindExactHint: 'choose the day and time of the notification',
+		remindDate: 'Notification day',
+		remindTime: 'Notification time',
+		remindAt: (day, time) => `${day} at ${time}`,
+		daysBefore: (days) =>
+			days === 0 ? 'The same day' : days === 1 ? 'The day before' : `${days} days before`,
+		remindAgain:
+			'If nobody taps Done, it comes 3 more times, every 10 minutes. Quiet comes only once.',
+		remindPast: 'That time has already passed.',
+		thatDay: 'Already on that day',
+		openDay: 'Open the day',
+		openWeek: 'Open the week',
+		newOnDay: 'New event',
 		ok: 'OK',
 		saved: 'Saved.',
 		queued: 'Saved. It’s sent when there’s internet.'
@@ -333,21 +347,22 @@ export const en: Messages = {
 	},
 	reminderSummary: {
 		obicno: {
-			timed: 'the evening before at 20:00 and an hour before',
-			travel: 'the evening before at 20:00 and an hour before leaving',
+			timed: (at) => `the evening before at 20:00 and an hour before, at ${at}`,
+			travel: (at) => `the evening before at 20:00 and an hour before leaving, at ${at}`,
 			allDay: 'the evening before at 20:00 and at 7:00',
 			task: 'the evening before at 20:00 and at 8:00'
 		},
 		uporno: {
-			timed: '3, 2 and 1 day before, the evening before, in the morning and half an hour before',
-			travel:
-				'3, 2 and 1 day before, the evening before, in the morning and half an hour before leaving',
+			timed: (at) =>
+				`3, 2 and 1 day before, the evening before, in the morning and half an hour before, at ${at}`,
+			travel: (at) =>
+				`3, 2 and 1 day before, the evening before, in the morning and half an hour before leaving, at ${at}`,
 			allDay: '3, 2 and 1 day before, the evening before and at 7:30',
 			task: '3, 2 and 1 day before, the evening before, at 8:00 and at 8:30'
 		},
 		tiho: {
-			timed: 'only when it starts, once',
-			travel: 'only when it’s time to leave, once',
+			timed: (at) => `only once, when it starts, at ${at}`,
+			travel: (at) => `only once, when it’s time to leave, at ${at}`,
 			allDay: 'only at 8:00, once',
 			task: 'only at 9:00, once'
 		}

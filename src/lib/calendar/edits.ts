@@ -28,6 +28,7 @@ export function fieldsOf(event: CalendarEvent): EventFields {
 		firstStep,
 		travelMin,
 		profile,
+		remind = null,
 		repeat,
 		lead,
 		members
@@ -43,6 +44,7 @@ export function fieldsOf(event: CalendarEvent): EventFields {
 		firstStep,
 		travelMin,
 		profile,
+		remind,
 		repeat,
 		lead,
 		members

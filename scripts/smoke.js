@@ -1959,26 +1959,77 @@ async function holdingInChrome(owner, other) {
 		);
 		await owner.viewport(390, 844);
 
-		// The calendar: a day, an hour, and an entry.
+		// The calendar: a day tapped, a day held, and an entry.
 		await owner.go(`${app}/`);
-		await owner.until(`document.querySelector('[data-calendar="month"] a')`, 10);
+		await owner.until(`document.querySelector('[data-calendar="month"] [data-day]')`, 10);
 		await owner.wait(0.3);
-		await owner.hold('[data-calendar="month"] a[href*="-15"]');
+		await owner.hold('[data-calendar="month"] [data-day$="-15"]');
+		check(
+			'a day of the month held offers an entry, the day and its week',
+			(await owner.evaluate(menu)) === 'Novi događaj|Otvori dan|Otvori tjedan',
+			await owner.evaluate(menu)
+		);
+		await owner.shots('78a-hold-day-menu');
+		await owner.click('Otvori tjedan');
+		await owner.until(`document.querySelector('[data-calendar="week"]')`, 5);
+		await owner.go(`${app}/`);
+		await owner.until(`document.querySelector('[data-calendar="month"] [data-day]')`, 10);
+		await owner.wait(0.3);
+		await owner.evaluate(
+			`document.querySelector('[data-calendar="month"] [data-day$="-15"]').click()`
+		);
 		await owner.until(`document.querySelector('dialog[open] [data-entry-text]')`, 4);
 		const held = await owner.evaluate(`${open}.querySelector('header').textContent`);
 		await owner.type('[data-entry-text]', 'proba držanja 9h');
 		await owner.until(shows('09:00'));
-		await owner.shots('78-hold-day');
+		await owner.shots('78-tap-day');
+		// Reminded at exactly 13:45, two days before.
+		const reminderRow = `[...${open}.querySelectorAll('button[aria-expanded]')].find((button) => button.textContent.includes('Podsjetnik'))`;
+		await owner.evaluate(`${reminderRow}.click()`);
+		await owner.until(`document.querySelector('[data-remind-exact]')`, 4);
+		await owner.evaluate(`document.querySelector('[data-remind-exact]').click()`);
+		await owner.until(`document.querySelector('[data-remind-time]')`, 4);
+		await owner.evaluate(`(() => {
+			const set = (selector, value) => {
+				const input = document.querySelector(selector);
+				input.value = value;
+				input.dispatchEvent(new Event('change', { bubbles: true }));
+			};
+			set('[data-remind-time]', '13:45');
+			const date = document.querySelector('[data-remind-date]');
+			set('[data-remind-date]', date.max.replace(/15$/, '13'));
+			document.querySelector('[data-remind-exact]').scrollIntoView({ block: 'center' });
+		})()`);
+		await owner.until(shows('u 13:45'), 4);
+		await owner.shots('78b-remind-exact');
 		await owner.click('Spremi');
 		const made = await serverUntil(other, (records) =>
 			records.events.some(({ title }) => /^proba držanja$/i.test(title))
 		);
 		const event = made.events.find(({ title }) => /^proba držanja$/i.test(title));
 		check(
-			'a day held starts an entry on it',
+			'a day tapped starts an entry on it',
 			/15\. /.test(held) && event?.startDate.endsWith('-15') && event.startTime === '09:00',
 			`${held} ${event?.startDate}`
 		);
+		check(
+			'… and its reminder is at the exact day and time chosen',
+			event?.remind?.days === 2 && event.remind.time === '13:45',
+			JSON.stringify(event?.remind)
+		);
+		await owner.evaluate(
+			`document.querySelector('[data-calendar="month"] [data-day$="-15"]').click()`
+		);
+		await owner.until(`document.querySelector('[data-that-day]')`, 4);
+		check(
+			'… and the same day tapped again shows it',
+			await owner.evaluate(
+				`/proba držanja/i.test(document.querySelector('[data-that-day]').textContent)`
+			)
+		);
+		await owner.shots('78c-that-day');
+		await owner.click('Otvori dan');
+		await owner.until(`document.querySelector('[data-calendar="day"]')`, 5);
 		await owner.go(`${app}/dan?d=${event.startDate}`);
 		await owner.until(shows('Proba držanja'), 10);
 		await owner.wait(0.3);

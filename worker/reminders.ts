@@ -10,6 +10,7 @@ import {
 	instanceKey,
 	instances,
 	isDate,
+	maxRemindDays,
 	nextReview,
 	nothingSaid,
 	recipients,
@@ -89,7 +90,9 @@ function reached(event: Instance['event'], people: readonly Recipient[]) {
 export function readInstances(
 	store: Store,
 	from: Temporal.PlainDate | string,
-	to: Temporal.PlainDate | string
+	to: Temporal.PlainDate | string,
+	/** Only those with an exact reminder. */
+	exact = false
 ) {
 	const [first, last] = [from.toString(), to.toString()];
 	const events = readEvents(
@@ -97,7 +100,7 @@ export function readInstances(
 		`SELECT * FROM events WHERE deleted = 0 AND (
 		   (start_date <= ?2 AND (repeat IS NOT NULL OR end_date >= ?1))
 		   OR id IN (SELECT event_id FROM overrides WHERE deleted = 0 AND moved_to_date BETWEEN ?1 AND ?2)
-		 )`,
+		 )${exact ? ' AND remind IS NOT NULL' : ''}`,
 		first,
 		last
 	);
@@ -150,12 +153,23 @@ interface Window {
 	said: Map<string, Standing>;
 }
 
-/** What may remind in `(after, until]`: at most three days before its day, or into the night after it. */
+/**
+ * What may remind in `(after, until]`: at most three days before its day, or into the night after it. An exact
+ * reminder may come much earlier, so those are looked for further ahead.
+ */
 function read(store: Store, after: number, until: number): Window {
 	const from = fromEpochMs(after).toPlainDate().subtract({ days: 1 });
 	const to = fromEpochMs(until).toPlainDate().add({ days: 4 });
 	const near = readInstances(store, from, to);
-	const all = [...near, ...snoozedInstances(store, after, until, new Set(near.map(instanceKey)))];
+	const known = new Set(near.map(instanceKey));
+	const far = readInstances(
+		store,
+		to.add({ days: 1 }),
+		to.add({ days: maxRemindDays }),
+		true
+	).filter((instance) => !known.has(instanceKey(instance)));
+	for (const instance of far) known.add(instanceKey(instance));
+	const all = [...near, ...far, ...snoozedInstances(store, after, until, known)];
 	const said = readConfirmations(
 		store,
 		`SELECT * FROM confirmations WHERE (event_id, occurrence) IN

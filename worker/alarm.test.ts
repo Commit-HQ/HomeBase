@@ -211,6 +211,28 @@ describe('a reminder', () => {
 		]);
 	});
 
+	it('comes at exactly the time chosen, weeks ahead too, and again until someone answers', async () => {
+		const world = await World.start(`${day}T09:00`);
+		await world.add({ ...dentist, remind: { days: 0, time: '13:45' } });
+		const trip = await world.add({
+			title: 'Put',
+			startDate: '2035-02-20',
+			people: ['Marko'],
+			remind: { days: 36, time: '14:20' }
+		});
+		const arrived = await world.until(`${day}T14:25`);
+		expect(arrived.map(({ at }) => clock(at).slice(11))).toEqual([
+			'13:45',
+			'13:55',
+			'14:05',
+			'14:15',
+			'14:20'
+		]);
+		expect(arrived.at(-1)!.payload).toMatchObject({ eventId: trip });
+		await world.say(trip, '2035-02-20', 'done');
+		expect(await world.until(`${day}T19:59`)).toEqual([]);
+	});
+
 	it('says where it opens, what it’s about and how it’s answered', async () => {
 		const world = await World.start(`${day}T09:00`);
 		const id = await world.add({ ...dentist, firstStep: 'uzmi knjižicu' });

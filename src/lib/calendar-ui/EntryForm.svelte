@@ -3,12 +3,15 @@
 	// guess under it. A tap opens the row in place to fix it; the parent keeps what was fixed (`onfix`), so the
 	// quick entry stops changing that row as the text changes, and the edit form just takes it. In the quick entry
 	// the rows not found are one line of chips ("+ ponavljanje"); the edit form shows every row (`all`).
-	import { addDays, type Guess } from '#lib/calendar';
+	import { addDays, maxRemindDays, type Guess } from '#lib/calendar';
 	import { t } from '#lib/i18n';
 	import type { MemberColor } from '#lib/members.ts';
 	import {
+		firstRemind,
+		instanceOf,
 		missingRows,
 		moveDraft,
+		remindDays,
 		repeatChoices,
 		rowsOf,
 		setRepeat,
@@ -16,6 +19,7 @@
 		type RowKey
 	} from '#lib/views/entry.ts';
 	import { reminderText, repeatText } from '#lib/views/words.ts';
+	import { clock } from './ui.svelte.ts';
 
 	let {
 		draft,
@@ -37,7 +41,7 @@
 
 	let open = $state<RowKey | null>(null);
 
-	const rows = $derived(rowsOf(draft, { guesses, locked, today, members, all }));
+	const rows = $derived(rowsOf(draft, { guesses, locked, today, members, all, now: clock.now }));
 	const missing = $derived(all ? [] : missingRows(draft, members.length));
 	const shown = $derived(new Set(rows.map((row) => row.key)));
 	const colorOf = (id: string) => members.find((member) => member.id === id)?.color;
@@ -146,19 +150,75 @@
 				<button
 					type="button"
 					class="flex min-h-14 w-full flex-col items-start justify-center rounded-row border border-line-strong bg-canvas px-3.5 py-2 text-left aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary"
-					aria-pressed={draft.profile === profile}
-					onclick={() => onfix('reminder', { profile })}
+					aria-pressed={!draft.remind && draft.profile === profile}
+					onclick={() => onfix('reminder', { profile, remind: null })}
 				>
 					<span class="fs-15 font-semibold">{t.profiles[profile]}</span>
 					<span class="fs-13 opacity-80">
-						{reminderText(profile, {
-							kind: draft.kind,
-							allDay: draft.time === null,
-							travelMin: draft.travelMin
-						})}
+						{reminderText(profile, instanceOf(draft))}
 					</span>
 				</button>
 			{/each}
+			<button
+				type="button"
+				class="flex min-h-14 w-full flex-col items-start justify-center rounded-row border border-line-strong bg-canvas px-3.5 py-2 text-left aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary"
+				aria-pressed={draft.remind !== null}
+				onclick={() =>
+					draft.remind ||
+					// Asked for at a time, it asks for an answer: "Quiet" would come once.
+					onfix('reminder', { profile: 'obicno', remind: firstRemind(draft) })}
+				data-remind-exact
+			>
+				<span class="fs-15 font-semibold">{t.entry.remindExact}</span>
+				<span class="fs-13 opacity-80">{t.entry.remindExactHint}</span>
+			</button>
+			{#if draft.remind}
+				{const remind = $derived(draft.remind)}
+				{#if draft.repeat}
+					{#each [...new Set([0, 1, 2, 3, 7, remind.days])].sort((a, b) => a - b) as days (days)}
+						<button
+							type="button"
+							class={choice}
+							aria-pressed={remind.days === days}
+							onclick={() => onfix('reminder', { remind: { ...remind, days } })}
+						>
+							{t.entry.daysBefore(days)}
+						</button>
+					{/each}
+				{:else}
+					<label class="flex min-w-[9rem] flex-1 flex-col gap-1 fs-13 text-ink-muted">
+						{t.entry.remindDate}
+						<input
+							type="date"
+							class={field}
+							value={addDays(draft.date, -remind.days).toString()}
+							min={addDays(draft.date, -maxRemindDays).toString()}
+							max={draft.date}
+							onchange={(event) => {
+								const input = event.currentTarget;
+								const days = input.value ? remindDays(draft, input.value) : remind.days;
+								// A phone's picker may offer days past the limits: it shows what was taken.
+								input.value = addDays(draft.date, -days).toString();
+								onfix('reminder', { remind: { ...remind, days } });
+							}}
+							data-remind-date
+						/>
+					</label>
+				{/if}
+				<label class="flex min-w-[7rem] flex-1 flex-col gap-1 fs-13 text-ink-muted">
+					{t.entry.remindTime}
+					<input
+						type="time"
+						class={field}
+						value={remind.time}
+						onchange={(event) =>
+							event.currentTarget.value &&
+							onfix('reminder', { remind: { ...remind, time: event.currentTarget.value } })}
+						data-remind-time
+					/>
+				</label>
+			{/if}
+			<p class="w-full fs-13 text-ink-muted">{t.entry.remindAgain}</p>
 		{:else if key === 'repeat'}
 			{#each repeatChoices(draft.date) as rule, i (i)}
 				<button

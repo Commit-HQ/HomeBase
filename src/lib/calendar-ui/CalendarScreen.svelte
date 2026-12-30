@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The calendar: the month (the phone's home), the week (wide, the home) and
 	// the day, at the date in the address. ‹ Today › and a swipe move by a month, week or day without
-	// filling the history; Day · Week · Month and a tap on a day are links, so back returns. Home starts with
+	// filling the history; Day · Week · Month are links, so back returns; a tap on a day of the month starts an entry on it. Home starts with
 	// "Now": what waits for Done, or what's next. Everything comes
 	// from the store (src/lib/store/app.ts), which draws from the cache at once, offline too.
 	import { goto } from '$app/navigation';
@@ -102,7 +102,7 @@
 	middle={isWide ? switcher : undefined}
 />
 
-{#if !isWide && view !== 'month'}
+{#if !isWide}
 	<div class="px-4 pb-2">{@render switcher()}</div>
 {/if}
 
@@ -125,7 +125,7 @@
 <!-- A swipe is a shortcut for ‹ and ›, which are buttons above. -->
 <div role="presentation" class="touch-pan-y" {ontouchstart} {ontouchend} data-calendar={view}>
 	{#if month}
-		<MonthGrid rows={month} openAll={isWide} {dayHref} />
+		<MonthGrid rows={month} openAll={isWide} {dayHref} weekHref={(at) => href('week', at)} />
 		{#if deadlines}
 			<Deadlines rows={deadlines.rows} more={deadlines.more} {today} />
 		{/if}

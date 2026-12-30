@@ -8,9 +8,12 @@ import {
 	eventProblem,
 	firstOnOrAfter,
 	hhmm,
+	instances,
 	isLastWeekdayOfMonth,
+	maxRemindDays,
 	parse,
 	patternOf,
+	reminderTimes,
 	ruleOf,
 	weekOfMonth,
 	type CalendarEvent,
@@ -20,12 +23,13 @@ import {
 	type Nth,
 	type Parsed,
 	type Profile,
+	type Remind,
 	type Repeat,
 	type Weekday
 } from '#lib/calendar';
 import { t } from '#lib/i18n';
 import { dstNote, zoned } from '#lib/time';
-import { peopleText, reminderText, repeatText, timeText, whenText } from './words.ts';
+import { peopleText, remindText, reminderText, repeatText, timeText, whenText } from './words.ts';
 
 export interface Draft {
 	kind: 'event' | 'task';
@@ -39,6 +43,8 @@ export interface Draft {
 	lead: string | null;
 	travelMin: number | null;
 	profile: Profile;
+	/** An exact time to remind at, or null for the profile's. */
+	remind: Remind | null;
 	firstStep: string | null;
 }
 
@@ -51,7 +57,7 @@ export const rowFields: Record<RowKey, Array<keyof Draft>> = {
 	time: ['time', 'endTime', 'endDate'],
 	what: ['title'],
 	who: ['members'],
-	reminder: ['profile'],
+	reminder: ['profile', 'remind'],
 	repeat: ['repeat', 'date'],
 	lead: ['lead'],
 	travel: ['travelMin'],
@@ -71,6 +77,7 @@ export function draftOf(parsed: Parsed): Draft {
 		lead: parsed.lead,
 		travelMin: parsed.travelMin,
 		profile: parsed.profile ?? 'obicno',
+		remind: null,
 		firstStep: parsed.firstStep
 	};
 }
@@ -92,6 +99,7 @@ export function draftOfInstance(instance: Instance): Draft {
 		lead: event.lead,
 		travelMin: event.travelMin,
 		profile: event.profile,
+		remind: event.remind ?? null,
 		firstStep: event.firstStep
 	};
 }
@@ -215,11 +223,39 @@ export function fieldsOfDraft(draft: Draft): EventFields {
 		firstStep: draft.firstStep?.trim() || null,
 		travelMin: task ? null : draft.travelMin,
 		profile: draft.profile,
+		remind: draft.remind,
 		repeat: draft.repeat,
 		lead: draft.lead,
 		members: draft.members
 	};
 }
+
+/** The draft's own occurrence, as it would be saved, to say when it reminds. */
+export function instanceOf(draft: Draft): Instance {
+	const event: CalendarEvent = {
+		...fieldsOfDraft({ ...draft, repeat: null }),
+		id: '',
+		rev: 0,
+		updatedAt: 0,
+		updatedBy: null,
+		deleted: false
+	};
+	return instances([event], [], draft.date, draft.date)[0]!;
+}
+
+/** The exact time offered first: when "Normal" would ask, so there's little left to change. */
+export function firstRemind(draft: Draft): Remind {
+	const plain = instanceOf({ ...draft, profile: 'obicno', remind: null });
+	const at = reminderTimes(plain).at(-1)!.at;
+	return {
+		days: Math.max(0, daysBetween(at.toPlainDate(), draft.date)),
+		time: hhmm(at.toPlainDateTime())
+	};
+}
+
+/** The days before that a reminder on a date is: never after the entry's day, nor too long before it. */
+export const remindDays = (draft: Draft, date: string) =>
+	Math.min(maxRemindDays, Math.max(0, daysBetween(date, draft.date)));
 
 /** Why a draft can't be saved yet: no title ("Save" waits for "What"), or fields that don't fit. */
 export function draftProblem(draft: Draft): string | null {
@@ -273,6 +309,16 @@ function guessText(guess: Guess, draft: Draft) {
 	}
 }
 
+/** Whether an exact reminder's time has gone by, for something still ahead. A repeat has the next one. */
+function remindPast(draft: Draft, now?: Temporal.ZonedDateTime) {
+	if (!now || !draft.remind || draft.repeat) return false;
+	const at = reminderTimes(instanceOf(draft)).at(-1)!.at;
+	return (
+		Temporal.ZonedDateTime.compare(at, now) <= 0 &&
+		Temporal.PlainDate.compare(draft.date, now.toPlainDate()) >= 0
+	);
+}
+
 /**
  * The rows "Understood" shows (docs/calendar.md): When, What time (a task: Deadline instead of both), What, Who,
  * Reminder, then Repeat, Leads, Travel and First step when there's something in them. A row fixed by a tap
@@ -285,7 +331,8 @@ export function rowsOf(
 		locked,
 		today,
 		members,
-		all = false
+		all = false,
+		now
 	}: {
 		guesses: readonly Guess[];
 		locked: ReadonlySet<RowKey>;
@@ -293,13 +340,14 @@ export function rowsOf(
 		members: ReadonlyArray<{ id: string; name: string }>;
 		/** The edit form: every row, empty ones too. */
 		all?: boolean;
+		/** While it's being written: an exact reminder already past says so. */
+		now?: Temporal.ZonedDateTime;
 	}
 ): Row[] {
 	const notes = (key: RowKey) =>
 		locked.has(key)
 			? []
 			: guesses.filter((guess) => guessRow[guess] === key).map((guess) => guessText(guess, draft));
-	const entry = fieldsOfDraft(draft);
 	const date = Temporal.PlainDate.from(draft.date);
 	const rows: Row[] = [];
 	const task = draft.kind === 'task';
@@ -343,14 +391,14 @@ export function rowsOf(
 	rows.push({
 		key: 'reminder',
 		label: t.entry.rows.reminder,
-		value: t.profiles[draft.profile],
-		notes: [
-			reminderText(draft.profile, {
-				kind: draft.kind,
-				allDay: entry.startTime === null,
-				travelMin: entry.travelMin
-			})
-		]
+		value: draft.remind
+			? remindText(draft.remind, { date: draft.date, repeats: draft.repeat !== null }, today)
+			: t.profiles[draft.profile],
+		notes: draft.remind
+			? remindPast(draft, now)
+				? [t.entry.remindPast]
+				: []
+			: [reminderText(draft.profile, instanceOf(draft))]
 	});
 	if (draft.repeat || all)
 		rows.push({

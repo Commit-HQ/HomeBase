@@ -2,6 +2,15 @@
 
 What's new in each version of HomeBase, newest first. The version an installation runs is on `/dijagnostika`.
 
+## 0.10.0 (2026-12-30)
+
+The calendar, after a first day of real use.
+
+- **Tap a day in the month to start an entry on it.** What's already on that day is listed under the field, with a way to open the day. Day · Week · Month is now above the month too, and holding a day offers its day and week.
+- **A reminder can come at an exact time:** choose the day and the time of the notification, such as 13:45, or for a repeating entry how many days before.
+- **Every kind of reminder says at what time it comes,** and what happens when nobody answers.
+- **Lists can be dragged by their names** into the order you want.
+
 ## 0.9.0 (2026-12-30)
 
 Press and hold.

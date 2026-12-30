@@ -1,6 +1,14 @@
 // Dates, repeats, people and reminders as the screens write them, from the dictionary (src/lib/i18n).
 
-import { hhmm, type Confirmation, type Profile, type Repeat } from '#lib/calendar';
+import {
+	hhmm,
+	reminderTimes,
+	type Confirmation,
+	type Instance,
+	type Profile,
+	type Remind,
+	type Repeat
+} from '#lib/calendar';
 import { t } from '#lib/i18n';
 import { fromEpochMs } from '#lib/time';
 import { capital, namesOf } from '#lib/reminder-words.ts';
@@ -102,15 +110,29 @@ export function doneText(
 		: t.detail.doneByOn(name, shortDate(at.toPlainDate(), today));
 }
 
-/** What a profile does for this kind of entry (the second line of "Reminder"). */
-export function reminderText(
-	profile: Profile,
-	entry: { kind: 'event' | 'task'; allDay: boolean; travelMin: number | null }
-) {
+/** What a profile does for an entry, with the time its last reminder comes at (the second line of "Reminder"). */
+export function reminderText(profile: Profile, instance: Instance) {
 	const words = t.reminderSummary[profile];
-	if (entry.kind === 'task') return words.task;
-	if (entry.allDay) return words.allDay;
-	return entry.travelMin ? words.travel : words.timed;
+	if (instance.kind === 'task') return words.task;
+	if (instance.allDay) return words.allDay;
+	const event = { ...instance.event, profile, remind: null };
+	const at = hhmm(
+		reminderTimes({ ...instance, event })
+			.at(-1)!
+			.at.toPlainDateTime()
+	);
+	return event.travelMin ? words.travel(at) : words.timed(at);
+}
+
+/** An exact reminder: "Thursday, 14 January at 13:45", or for a repeat "the day before at 13:45". */
+export function remindText(
+	remind: Remind,
+	entry: { date: string; repeats: boolean },
+	today: Temporal.PlainDate
+) {
+	if (entry.repeats) return t.entry.remindAt(t.entry.daysBefore(remind.days), remind.time);
+	const date = Temporal.PlainDate.from(entry.date).subtract({ days: remind.days });
+	return t.entry.remindAt(whenText(date, today), remind.time);
 }
 
 /** "10:00–11:00", or "10:00" without an end. */

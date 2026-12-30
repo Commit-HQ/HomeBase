@@ -14,20 +14,23 @@
 <script lang="ts">
 	// The month (docs/calendar.md): closed weeks with each day's number, holiday and dots, and the
 	// open week (today's, so another month has none) with the day's items in place. Every day is one button with
-	// everything on it in its label; a tap goes to that day, and holding it starts an entry on it. Bars cross the days on top, never cut without a
+	// everything on it in its label; a tap starts an entry on it, and holding it also offers the day and its week. Bars cross the days on top, never cut without a
 	// "+n". Wide, every week is open (`openAll`), with each item on one line and larger letters.
 	import { t } from '#lib/i18n';
-	import { holdDay } from './hold.ts';
+	import { holdMonthDay } from './hold.ts';
+	import { addOn } from './ui.svelte.ts';
 	import { openMeasures, wideMeasures, type CellItem, type MonthRow } from '#lib/views/month.ts';
 
 	let {
 		rows,
 		openAll = false,
-		dayHref
+		dayHref,
+		weekHref
 	}: {
 		rows: MonthRow[];
 		openAll?: boolean;
 		dayHref: (date: Temporal.PlainDate) => string;
+		weekHref: (date: Temporal.PlainDate) => string;
 	} = $props();
 
 	const m = $derived(openAll ? wideMeasures : openMeasures);
@@ -75,13 +78,20 @@
 		style:height="{row.open ? m.row : closedHeight(row)}px"
 	>
 		{#each row.cells as cell, col (cell.key)}
-			<a
-				href={dayHref(cell.date)}
+			<button
+				type="button"
+				data-day={cell.key}
+				aria-haspopup="dialog"
 				aria-label={cell.label}
 				aria-current={cell.isToday ? 'date' : undefined}
-				{@attach holdDay(() => cell)}
+				onclick={() => addOn({ date: cell.key, time: null })}
+				{@attach holdMonthDay(() => ({
+					date: cell.date,
+					day: dayHref(cell.date),
+					week: weekHref(cell.date)
+				}))}
 				class={[
-					'holdable block min-w-0 overflow-hidden px-px pt-1',
+					'holdable flex min-w-0 flex-col overflow-hidden px-px pt-1 text-left *:shrink-0',
 					col > 0 && 'border-l border-line-soft',
 					cell.isToday && row.open && 'bg-accent-tint'
 				]}
@@ -182,7 +192,7 @@
 						{/if}
 					</div>
 				{/if}
-			</a>
+			</button>
 		{/each}
 
 		{#each row.bars as bar (bar.key)}

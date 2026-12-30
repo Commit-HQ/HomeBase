@@ -9,6 +9,7 @@ import {
 	hhmm,
 	instanceKey,
 	instances,
+	maxRemindDays,
 	nextUp,
 	nothingSaid,
 	recipients,
@@ -63,7 +64,16 @@ export function nowView({ me, ...records }: Records & { me: string }): {
 } {
 	const { events, overrides, confirmations, members, now } = records;
 	const today = now.toPlainDate();
-	const near = instances(events, overrides, today, today.add({ days: 1 }));
+	const near = [
+		...instances(events, overrides, today, today.add({ days: 1 })),
+		// An exact reminder may be out days before.
+		...instances(
+			events.filter(({ remind }) => remind),
+			overrides,
+			today.add({ days: 2 }),
+			today.add({ days: maxRemindDays })
+		).filter(({ start }) => Temporal.PlainDate.compare(start, today.add({ days: 1 })) > 0)
+	];
 	const known = new Set(near.map(instanceKey));
 	// Put off to today from a day long gone: a deadline moved on with "Tomorrow".
 	const put = confirmations.flatMap((item) => {
