@@ -1,6 +1,5 @@
-// Where the calendar is: month (the phone's home), week and day, each at a date in
-// the address (`?d=2026-12-17`, none for today), so the back button, a reload and a shared link all keep it. On a
-// wide screen home is the week, and the month has its own address.
+// Where the calendar is: month (home), week and day, each at a date in the address (`?d=2026-12-17`, none for
+// today), so the back button, a reload and a shared link all keep it.
 
 import { isDate } from '#lib/calendar';
 
@@ -11,23 +10,17 @@ export function readDay(param: string | null, today: Temporal.PlainDate) {
 	return param && isDate(param) ? Temporal.PlainDate.from(param) : today;
 }
 
-/** The address of a view at a date. Home is the month on a phone and the week on a wide screen. */
-export function viewHref(
-	view: View,
-	date: Temporal.PlainDate,
-	today: Temporal.PlainDate,
-	wide: boolean
-) {
-	const path =
-		view === 'day' ? '/dan' : view === 'week' ? (wide ? '/' : '/tjedan') : wide ? '/mjesec' : '/';
+/** The address of a view at a date. */
+export function viewHref(view: View, date: Temporal.PlainDate, today: Temporal.PlainDate) {
+	const path = view === 'day' ? '/dan' : view === 'week' ? '/tjedan' : '/';
 	return date.equals(today) ? path : `${path}?d=${date}`;
 }
 
 /** The view an address shows. */
-export function viewOf(pathname: string, wide: boolean): View | null {
+export function viewOf(pathname: string): View | null {
 	switch (pathname) {
 		case '/':
-			return wide ? 'week' : 'month';
+		// The wide month's own address until 0.11.0, when the wide home was the week.
 		case '/mjesec':
 			return 'month';
 		case '/tjedan':

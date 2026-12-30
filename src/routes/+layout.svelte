@@ -48,7 +48,7 @@
 	let main = $state<HTMLElement>();
 
 	const open = $derived(page.url.pathname === '/dijagnostika');
-	const calendarShown = $derived(viewOf(page.url.pathname, wide()) !== null);
+	const calendarShown = $derived(viewOf(page.url.pathname) !== null);
 
 	void startSession();
 

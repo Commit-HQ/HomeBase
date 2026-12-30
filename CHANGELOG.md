@@ -2,6 +2,12 @@
 
 What's new in each version of HomeBase, newest first. The version an installation runs is on `/dijagnostika`.
 
+## 0.11.0 (2026-12-30)
+
+The month on a computer.
+
+- **The calendar opens on the month on a computer too.** The whole month fits the screen, and the week is one click away, above it.
+
 ## 0.10.0 (2026-12-30)
 
 The calendar, after a first day of real use.

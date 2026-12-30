@@ -75,7 +75,7 @@
 					? 'border-y-[1.5px] border-ink bg-surface'
 					: index > 0 && !rows[index - 1]?.open && 'border-t border-line-soft'
 		]}
-		style:height="{row.open ? m.row : closedHeight(row)}px"
+		style:height="{row.open ? row.height : closedHeight(row)}px"
 	>
 		{#each row.cells as cell, col (cell.key)}
 			<button

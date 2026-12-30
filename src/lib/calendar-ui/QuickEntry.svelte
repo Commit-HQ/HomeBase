@@ -24,7 +24,7 @@
 	import EntryForm from './EntryForm.svelte';
 	import { viewHref } from '#lib/views/nav.ts';
 	import { shortDate } from '#lib/views/words.ts';
-	import { clock, openDetail, say, ui, wide } from './ui.svelte.ts';
+	import { clock, openDetail, say, ui } from './ui.svelte.ts';
 
 	let { open = $bindable(false), opener }: { open?: boolean; opener?: HTMLElement | null } =
 		$props();
@@ -146,7 +146,7 @@
 					size="row"
 					onclick={() => {
 						open = false;
-						void goto(viewHref('day', Temporal.PlainDate.from(spot.date), clock.today, wide()));
+						void goto(viewHref('day', Temporal.PlainDate.from(spot.date), clock.today));
 					}}
 				>
 					{t.entry.openDay}

@@ -24,7 +24,7 @@ import {
 	type Draft
 } from './entry.ts';
 import { gridHeight, timeGrid, toPx } from './grid.ts';
-import { monthView, openFit, type CellItem } from './month.ts';
+import { monthView, openFit, wideRow, type CellItem } from './month.ts';
 import { readDay, step, swipeDirection, viewHref, viewOf } from './nav.ts';
 import { done, event, family } from './testing.ts';
 import { longDate, repeatText, whenText } from './words.ts';
@@ -115,6 +115,12 @@ describe('the month (E2)', () => {
 		expect(bar(true, '2026-12-29')).toBe('Vrtić zatvoren do 29. 12.');
 		expect(bar(true, '2026-12-28')).toBe('Vrtić zatvoren');
 		expect(bar(false, '2026-12-31')).toBe('Vrtić zatvoren do 31. 12.');
+	});
+
+	it('makes a wide month’s weeks as low as the screen needs, but never unreadable or too high', () => {
+		expect(wideRow(678, 5)).toBe(135);
+		expect(wideRow(300, 6)).toBe(90);
+		expect(wideRow(2000, 5)).toBe(150);
 	});
 
 	it('shows "+n" rather than cutting what doesn’t fit the open week', () => {
@@ -499,12 +505,12 @@ describe('words and addresses', () => {
 	});
 
 	it('keeps the view and the date in the address, today without one', () => {
-		expect(viewHref('day', today, today, false)).toBe('/dan');
-		expect(viewHref('month', day('2027-01-01'), today, false)).toBe('/?d=2027-01-01');
-		expect(viewHref('week', today, today, true)).toBe('/');
-		expect(viewHref('month', today, today, true)).toBe('/mjesec');
-		expect(viewOf('/', false)).toBe('month');
-		expect(viewOf('/', true)).toBe('week');
+		expect(viewHref('day', today, today)).toBe('/dan');
+		expect(viewHref('month', day('2027-01-01'), today)).toBe('/?d=2027-01-01');
+		expect(viewHref('week', today, today)).toBe('/tjedan');
+		expect(viewHref('month', today, today)).toBe('/');
+		expect(viewOf('/')).toBe('month');
+		expect(viewOf('/mjesec')).toBe('month');
 		expect(readDay('2027-02-31', today)).toEqual(today);
 		expect(readDay('2027-02-28', today).toString()).toBe('2027-02-28');
 	});

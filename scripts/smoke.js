@@ -1197,15 +1197,27 @@ async function calendarInChrome(owner) {
 			await owner.until(`!${shows('Bez interneta')}`, 5).catch(() => false)
 		);
 
-		// Wide: the left column, the week with the side column, the month, the entry as a dialog, Family.
+		// Wide: the left column, the month with the side column, the week, the entry as a dialog, Family.
 		await owner.viewport(1280, 800, 1);
 		await owner.go(`${app}/`);
-		await owner.until(`document.querySelector('[data-calendar="week"]')`, 15);
+		await owner.until(`document.querySelector('[data-calendar="month"]')`, 15);
 		check(
-			'at 1280 × 800 home is the week, with the left column and no bottom bar',
+			'at 1280 × 800 home is the month, with the left column and no bottom bar',
 			await owner.evaluate(
 				`document.querySelector('aside').checkVisibility() && ![...document.querySelectorAll('nav')].some((nav) => nav.classList.contains('fixed') && nav.checkVisibility()) && document.querySelector('aside').textContent.includes('Sljedeće')`
 			)
+		);
+		check(
+			'… and the whole month is on the screen',
+			await owner.evaluate(
+				`document.documentElement.scrollHeight <= innerHeight && document.querySelectorAll('[data-day]').length >= 28`
+			),
+			await owner.evaluate(`document.documentElement.scrollHeight + ' of ' + innerHeight`)
+		);
+		await owner.click('Tjedan', { inDialog: false });
+		await owner.until(
+			`location.pathname === '/tjedan' && document.querySelector('[data-calendar="week"]')`,
+			15
 		);
 		await owner.shots('36-wide-week');
 		// By keyboard alone: past the left column, then an edit, which closes the card and says it's saved.
@@ -1243,7 +1255,7 @@ async function calendarInChrome(owner) {
 		);
 		await other.request('DELETE', `/api/events/${frizer.id}`);
 		await owner.go(`${app}/`);
-		await owner.until(`document.querySelector('[data-calendar="week"]')`, 15);
+		await owner.until(`document.querySelector('[data-calendar="month"]')`, 15);
 		await owner.click('Novo', { inDialog: false });
 		await owner.until(`document.querySelector('dialog[open] [data-entry-text]')`);
 		await owner.type('[data-entry-text]', 'svaki utorak 18h bazen Marko');
@@ -1259,10 +1271,10 @@ async function calendarInChrome(owner) {
 		await owner.until(`document.body.textContent.includes('Mobiteli')`);
 		await owner.shots('39-wide-family');
 		await owner.viewport(1024, 768, 1);
-		await owner.go(`${app}/`);
+		await owner.go(`${app}/tjedan`);
 		await owner.until(`document.querySelector('[data-calendar="week"]')`, 15);
 		await owner.shots('40-1024-week');
-		await owner.go(`${app}/mjesec`);
+		await owner.go(`${app}/`);
 		await owner.until(`document.querySelector('[data-calendar="month"]')`, 15);
 		await owner.shots('41-1024-month');
 		await owner.viewport(390, 844);

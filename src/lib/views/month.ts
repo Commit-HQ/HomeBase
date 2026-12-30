@@ -69,6 +69,8 @@ export interface MonthRow {
 	bars: BarItem[];
 	/** Bars that didn't fit, per day. */
 	hiddenBars: number[];
+	/** An open week's height, px. */
+	height: number;
 	/** Lanes of bars drawn. */
 	lanes: number;
 }
@@ -94,6 +96,13 @@ export const wideMeasures: typeof openMeasures = {
 	task: 24,
 	more: 16
 };
+
+/** The lowest a wide week gets, px: its number and two items, or one and "+n". */
+const wideRowLeast = 90;
+
+/** A wide week's height, so that the whole month is on the screen: its share of the room, within reason. */
+export const wideRow = (room: number, weeks: number) =>
+	Math.max(wideRowLeast, Math.min(wideMeasures.row, Math.floor(room / weeks)));
 
 /** How many of a cell's items fit the open week, given the bars and a holiday above them. */
 export function openFit(
@@ -140,7 +149,8 @@ export function monthView({
 	members,
 	confirmations,
 	selected = new Set(),
-	openAll = false
+	openAll = false,
+	room = Infinity
 }: {
 	month: Temporal.PlainYearMonth;
 	today: Temporal.PlainDate;
@@ -152,8 +162,13 @@ export function monthView({
 	selected?: ReadonlySet<string>;
 	/** Wide: every week open, at `wideMeasures`. */
 	openAll?: boolean;
+	/** Wide: the height there is for all the weeks, px. */
+	room?: number;
 }): MonthRow[] {
 	const matrix = monthMatrix(month.year, month.month, today);
+	const measures = openAll
+		? { ...wideMeasures, row: wideRow(room, matrix.weeks.length) }
+		: openMeasures;
 	const first = matrix.weeks[0]!.start;
 	const last = matrix.weeks.at(-1)!.start.add({ days: 6 });
 	const all = filterByMembers(instances(events, overrides, first, last), selected);
@@ -190,9 +205,7 @@ export function monthView({
 			}));
 			const { marks, more } = dayMarks(all, day.date, members);
 			const holidays = day.holidays.map((id) => t.calendar.holidays[id].short);
-			const fit = open
-				? openFit(items, lanes, holidays.length > 0, openAll ? wideMeasures : openMeasures)
-				: 0;
+			const fit = open ? openFit(items, lanes, holidays.length > 0, measures) : 0;
 			const said = [
 				...day.holidays.map((id) => t.calendar.holidays[id].name),
 				...items.map((item) => (item.time ? `${item.title} ${item.time}` : item.title))
@@ -216,6 +229,7 @@ export function monthView({
 			cells,
 			bars,
 			hiddenBars: hidden,
+			height: measures.row,
 			lanes
 		};
 	});

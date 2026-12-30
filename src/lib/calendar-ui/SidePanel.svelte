@@ -13,7 +13,7 @@
 	import { clock, openDetail, toggleFilter, ui } from './ui.svelte.ts';
 
 	const today = $derived(clock.today);
-	const view = $derived(viewOf(page.url.pathname, true) ?? 'week');
+	const view = $derived(viewOf(page.url.pathname) ?? 'month');
 	const date = $derived(readDay(page.url.searchParams.get('d'), today));
 	const matrix = $derived(monthMatrix(date.year, date.month, today));
 	const title = $derived(monthTitle(date.toPlainYearMonth()));
@@ -46,7 +46,7 @@
 			{#each week.days as day (day.date.toString())}
 				{const inBand = $derived(band.has(day.date.toString()))}
 				<a
-					href={viewHref(view, day.date, today, true)}
+					href={viewHref(view, day.date, today)}
 					aria-current={day.isToday ? 'date' : undefined}
 					{@attach holdDay(() => day)}
 					class={[
