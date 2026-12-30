@@ -477,6 +477,31 @@ export const hr = {
 		other: 'Nešto nije u redu',
 		home: 'Na početni ekran'
 	},
+	ring: {
+		action: 'Zazvoni',
+		label: (member: string) => `Zazvoni mobitel: ${member}`,
+		title: 'Zazvoni mobitel',
+		apple: {
+			intro: 'HomeBase ti otvara Appleovu stranicu. Zvuk pokrećeš tamo:',
+			steps: [
+				'Prijavi se svojim Apple računom, ako te pita.',
+				'Odaberi taj iPhone na popisu uređaja.',
+				'Dodirni „Reproduciraj zvuk”.'
+			],
+			note: 'Zvoni i kad je mobitel utišan. Mora biti upaljen i na internetu, a vi u istom Dijeljenju s obitelji.',
+			open: 'Otvori Appleovu stranicu'
+		},
+		google: {
+			intro: 'HomeBase ti otvara Googleovu stranicu. Zvuk pokrećeš tamo:',
+			steps: [
+				'Prijavi se Google računom s tog mobitela. Za dijete na Family Linku dovoljan je tvoj.',
+				'Odaberi taj mobitel na popisu uređaja.',
+				'Dodirni „Reproduciraj zvuk”.'
+			],
+			note: 'Zvoni i kad je mobitel utišan. Mora biti upaljen i na internetu.',
+			open: 'Otvori Googleovu stranicu'
+		}
+	},
 	family: {
 		title: 'Obitelj',
 		members: 'Članovi',

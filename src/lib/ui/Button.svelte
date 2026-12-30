@@ -29,6 +29,7 @@
 		size = 'pill',
 		type = 'button',
 		href,
+		newTab = false,
 		children,
 		...rest
 	}: Omit<HTMLButtonAttributes, 'class' | 'style'> & {
@@ -36,6 +37,8 @@
 		size?: Size;
 		/** A link that looks like this button, such as "Open in Chrome". */
 		href?: string;
+		/** The link leaves the app, which stays open behind it. */
+		newTab?: boolean;
 		children: Snippet;
 	} = $props();
 
@@ -47,7 +50,14 @@
 </script>
 
 {#if href}
-	<a {href} class={classes}>{@render children()}</a>
+	<a
+		{href}
+		target={newTab ? '_blank' : undefined}
+		rel={newTab ? 'noopener noreferrer' : undefined}
+		class={classes}
+	>
+		{@render children()}
+	</a>
 {:else}
 	<button {type} class={classes} {...rest}>
 		{@render children()}

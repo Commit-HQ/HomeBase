@@ -4,9 +4,10 @@ What's new in each version of HomeBase, newest first. The version an installatio
 
 ## 0.11.0 (2026-12-30)
 
-The month on a computer.
+The month on a computer, and a phone that can be found.
 
 - **The calendar opens on the month on a computer too.** The whole month fits the screen, and the week is one click away, above it.
+- **Ring someone's phone when they don't answer.** Family → Ring, beside a person, opens Apple's or Google's page for finding a phone and says what to tap there.
 
 ## 0.10.0 (2026-12-30)
 

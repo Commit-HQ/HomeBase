@@ -1,15 +1,18 @@
 <script lang="ts">
 	// Family: the family's members, which anyone may add or change; "Add a phone";
-	// the phones with access, each removable; my daily reviews; and this phone.
+	// the phones with access, each removable; my daily reviews; and this phone. Someone else's phone can be made to
+	// ring from their row, through Apple's or Google's page.
 	import type { Device, Member, MemberInput } from '#lib/api.ts';
 	import { api, errorCode } from '#lib/api-client.ts';
 	import { channel } from '#lib/channel.svelte.ts';
 	import AddPhone from '#lib/family/AddPhone.svelte';
+	import RingPhone from '#lib/family/RingPhone.svelte';
 	import Reviews from '#lib/family/Reviews.svelte';
 	import ThisDevice from '#lib/family/ThisDevice.svelte';
 	import { t } from '#lib/i18n';
 	import { install } from '#lib/installing.svelte.ts';
 	import { formatPastDay, fromEpochMs, today } from '#lib/time';
+	import { phoneToRing } from '#lib/ring.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -32,6 +35,9 @@
 	let addingPhone = $state(false);
 	let removing = $state<Device>();
 	let confirmingRemoval = $state(false);
+
+	let ringing = $state(false);
+	let rung = $state<{ member: Member; phone: Device }>();
 
 	const byId = $derived(new Map(members.map((member) => [member.id, member])));
 	const mine = $derived(session.me?.member.id);
@@ -126,10 +132,14 @@
 		{@render heading('members', t.family.members)}
 		<ul class="flex flex-col gap-2">
 			{#each members as member (member.id)}
-				<li>
+				{const phone = $derived(member.id === mine ? undefined : phoneToRing(devices, member.id))}
+				<li
+					class="flex items-center rounded-card border border-line bg-surface-raised transition-transform duration-150 has-[[data-member-row]:active]:scale-[0.99]"
+				>
 					<button
 						type="button"
-						class="flex min-h-16 w-full items-center gap-3 rounded-card border border-line bg-surface-raised px-4 py-2 text-left transition-transform duration-150 active:scale-[0.99]"
+						data-member-row
+						class="flex min-h-[62px] min-w-0 flex-1 items-center gap-3 rounded-card px-4 py-2 text-left"
 						onclick={() => editMember(member)}
 					>
 						<Avatar color={member.color} glyph={member.glyph} />
@@ -138,6 +148,21 @@
 							<span class="fs-14 text-ink-faint">{t.family.you}</span>
 						{/if}
 					</button>
+					{#if phone}
+						<div class="shrink-0 pr-2">
+							<Button
+								variant="secondary"
+								aria-label={t.ring.label(member.name)}
+								onclick={() => {
+									rung = { member, phone };
+									ringing = true;
+								}}
+							>
+								<Icon name="ring" size={18} />
+								{t.ring.action}
+							</Button>
+						</div>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -218,6 +243,10 @@
 <Sheet bind:open={addingPhone} title={t.addPhone.title} opener={null}>
 	<!-- A new code each time it opens. -->
 	{#if addingPhone}<AddPhone />{/if}
+</Sheet>
+
+<Sheet bind:open={ringing} title={t.ring.title} opener={null}>
+	{#if rung}<RingPhone {...rung} />{/if}
 </Sheet>
 
 <ConfirmDialog

@@ -664,6 +664,21 @@ async function joinInChrome(owner, code) {
 		await owner.wait(0.3);
 		await owner.shots('16-family-phones');
 		await owner.evaluate(
+			`document.querySelector('button[aria-label="Zazvoni mobitel: Marko"]').click()`
+		);
+		await owner.until(`document.querySelector('dialog[open]')`);
+		await owner.wait(0.3);
+		check(
+			'Zazvoni leads to Google’s page for an Android phone, outside the app, and my own row has none',
+			await owner.evaluate(
+				`(() => { const link = document.querySelector('dialog[open] a'); return link.href === 'https://www.google.com/android/find' && link.target === '_blank' && document.querySelectorAll('button[aria-label^="Zazvoni mobitel"]').length === 1; })()`
+			)
+		);
+		await owner.shots('16a-ring-phone');
+		await owner.press('Escape', 'Escape', 27);
+		await owner.until(`!document.querySelector('dialog[open]')`);
+		await owner.wait(0.4);
+		await owner.evaluate(
 			`[...document.querySelectorAll('li')].find((row) => row.innerText.includes('Marko · Android')).querySelector('button').click()`
 		);
 		await owner.until(`document.querySelector('dialog[open]')`);

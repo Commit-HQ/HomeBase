@@ -422,6 +422,31 @@ export const en: Messages = {
 		other: 'Something went wrong',
 		home: 'To the home screen'
 	},
+	ring: {
+		action: 'Ring',
+		label: (member) => `Ring the phone: ${member}`,
+		title: 'Ring the phone',
+		apple: {
+			intro: 'HomeBase opens Apple’s page. You start the sound there:',
+			steps: [
+				'Sign in with your own Apple Account, if it asks.',
+				'Choose that iPhone in the list of devices.',
+				'Tap “Play Sound”.'
+			],
+			note: 'It rings even when the phone is silenced. The phone has to be on and online, and both of you in the same Family Sharing group.',
+			open: 'Open Apple’s page'
+		},
+		google: {
+			intro: 'HomeBase opens Google’s page. You start the sound there:',
+			steps: [
+				'Sign in with the Google Account on that phone. For a child on Family Link, yours is enough.',
+				'Choose that phone in the list of devices.',
+				'Tap “Play sound”.'
+			],
+			note: 'It rings even when the phone is silenced. The phone has to be on and online.',
+			open: 'Open Google’s page'
+		}
+	},
 	family: {
 		title: 'Family',
 		members: 'Members',

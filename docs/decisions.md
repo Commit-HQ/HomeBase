@@ -18,6 +18,8 @@ What HomeBase does on purpose, and why. When a change would go against one of th
 
 **All adults are equal.** There are no roles or permissions inside a family. Children are members without a phone, and an adult can lead for them.
 
+**HomeBase doesn't ring a phone itself.** A web app can't make a silenced phone ring, and neither Apple nor Google lets another app start it. So Family → Ring opens their own page, and says what's left to do there. Signing in for someone would mean keeping the password of their account.
+
 **Lists stay simple.** Colour and order are set once, in the list's form, or the order by dragging one thing. A list never rearranges itself while someone is shopping.
 
 **A tap on a day of the month starts an entry.** It's what people expect of a calendar's grid. What the day already has is under the field, and the day and the week are in the switch above.
