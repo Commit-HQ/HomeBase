@@ -1,0 +1,17 @@
+HomeBase includes the following third-party software and fonts.
+
+Inter (@fontsource-variable/inter)
+  Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+  SIL Open Font License, Version 1.1 — https://openfontlicense.org
+
+Space Grotesk (@fontsource-variable/space-grotesk)
+  Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+  SIL Open Font License, Version 1.1 — https://openfontlicense.org
+
+temporal-polyfill (loaded only on browsers without native Temporal)
+  Copyright (c) 2026 Adam Shaw
+  MIT License — https://github.com/fullcalendar/temporal-polyfill
+
+Svelte and SvelteKit
+  Copyright (c) 2016-2026 Svelte Contributors; Copyright (c) 2020 SvelteKit contributors
+  MIT License — https://github.com/sveltejs/svelte, https://github.com/sveltejs/kit

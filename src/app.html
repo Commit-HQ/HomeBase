@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta
+			name="description"
+			content="A family calendar that keeps reminding until someone confirms."
+		/>
+		<!-- Text follows the phone's own text size (`fs-*` in src/lib/ui/tokens.css). Never set a size on :root. -->
+		<meta name="text-scale" content="scale" />
+		<meta name="color-scheme" content="light dark" />
+		<!-- The canvas of each theme (--canvas in src/lib/ui/tokens.css): a <meta> can't read CSS. -->
+		<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0F1113" media="(prefers-color-scheme: dark)" />
+		<meta name="apple-mobile-web-app-title" content="HomeBase" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+		<!-- Answered by the Worker: Safari on iPhone gets no start_url (worker/manifest.ts). -->
+		<link rel="manifest" href="/api/manifest.webmanifest" />
+		<link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+		<!-- The fonts the first screen uses (scripts/fonts.js, src/lib/ui/fonts.css). -->
+		<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+		<link
+			rel="preload"
+			href="/fonts/inter-latin-ext.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin
+		/>
+		<link
+			rel="preload"
+			href="/fonts/space-grotesk-latin.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin
+		/>
+		<title>HomeBase</title>
+		%sveltekit.head%
+	</head>
+	<body>
+		<div class="contents">%sveltekit.body%</div>
+	</body>
+</html>

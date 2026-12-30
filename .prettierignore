@@ -1,0 +1,9 @@
+package-lock.json
+/build
+/.svelte-kit
+/.wrangler
+/static/fonts
+/static/icons
+worker-configuration.d.ts
+/.notes
+LICENSE

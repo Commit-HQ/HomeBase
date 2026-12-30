@@ -1,0 +1,357 @@
+/*
+ * HomeBase's design tokens, from the prototypes' canvas.
+ * Three layers:
+ *   1. the palette: raw values, private to this file (--p-*);
+ *   2. roles (--canvas, --ink-muted, --accent, ...), one block per theme; dark follows the system through
+ *      prefers-color-scheme, with no script, so the first paint is right and the CSP is unchanged;
+ *   3. Tailwind utilities for the roles only (@theme inline below): bg-canvas, text-ink-muted, border-line.
+ * Components and screens use roles, never a raw value and never `dark:`; src/lib/design-tokens.test.ts fails
+ * on either. This is the only file with colour literals. No prototype shows a dark theme: it's derived here.
+ * Text on every surface it's used on has a contrast of at least 4.5:1 in both themes; `npm run smoke` measures
+ * it with axe-core on every screen.
+ */
+
+/* ── 1. Palette ──────────────────────────────────────────────────────────────────────────────────── */
+:root {
+	/* Inks and greys of the prototypes. */
+	--p-ink-900: #15171a;
+	--p-ink-700: #3a3f47;
+	--p-ink-600: #5a606b;
+	--p-ink-500: #6b7079;
+	--p-grey-400: #b8bdc5;
+	--p-grey-300: #dadde3;
+	--p-grey-250: #e3e6eb;
+	--p-grey-200: #eceef1;
+	--p-grey-150: #eef0f3;
+	--p-grey-125: #f1f2f4;
+	--p-grey-100: #f4f5f7;
+	--p-grey-075: #f6f7f9;
+	--p-grey-050: #fafafb;
+	--p-white: #ffffff;
+	/* Today, now, deadlines (E/D rows); never lateness. */
+	--p-red-600: #cf252b;
+	--p-red-400: #ff6b6f;
+	--p-amber-100: #fff1d6;
+	--p-amber-800: #7a4b00;
+	--p-teal-700: #0f7a6c;
+	--p-blue-600: #2457e6;
+	--p-blue-700: #1a3fb0;
+	/* The dark theme's greys, derived. */
+	--p-night-950: #0f1113;
+	--p-night-900: #16181b;
+	--p-night-850: #1c1f23;
+	--p-night-800: #23262b;
+	--p-night-700: #2c3036;
+	--p-night-600: #3a3f47;
+	--p-mist-500: #8d939d;
+	--p-mist-400: #a7adb6;
+	--p-mist-300: #c9cdd3;
+	--p-mist-100: #f2f3f5;
+}
+
+/* ── 2. Roles ────────────────────────────────────────────────────────────────────────────────────── */
+:root {
+	color-scheme: light;
+
+	/* Surfaces, from the page up. */
+	--canvas: var(--p-white);
+	--surface: var(--p-grey-050); /* the open week */
+	--surface-raised: var(--p-white); /* cards on a grey sheet */
+	--surface-muted: var(--p-grey-100); /* the Deadlines card */
+	--surface-sunken: var(--p-grey-075); /* sheets */
+	--fill: var(--p-grey-150); /* segmented control, deadline chip */
+	--fill-strong: var(--p-grey-125); /* pressed, the microphone button */
+
+	/* Text. */
+	--ink: var(--p-ink-900);
+	--ink-soft: var(--p-ink-700); /* routines and deadlines */
+	--ink-muted: var(--p-ink-600); /* labels, meta, inactive tabs */
+	--ink-faint: var(--p-ink-500); /* weekdays, other months, hours, the year */
+
+	/* Lines. */
+	--line: var(--p-grey-250); /* cards, rows, the bottom bar's top */
+	--line-soft: var(--p-grey-200); /* the grid and dividers */
+	--line-strong: var(--p-grey-300); /* outlined buttons */
+	--line-control: var(--p-grey-400); /* checkboxes */
+
+	/* The main action is black, like +: red is for today and now, blue is a member's. */
+	--primary: var(--p-ink-900);
+	--on-primary: var(--p-white);
+	--accent: var(--p-red-600);
+	--on-accent: var(--p-white);
+	--accent-tint: rgba(207, 37, 43, 0.06); /* today's column */
+	--link: var(--p-blue-600);
+	--link-hover: var(--p-blue-700);
+	--waiting: var(--p-amber-100);
+	--on-waiting: var(--p-amber-800);
+	--on: var(--p-teal-700); /* a switch that's on */
+
+	/* A QR code is dark on light in both themes: not every camera reads one inverted. */
+	--qr-ink: var(--p-ink-900);
+	--qr-paper: var(--p-white);
+
+	--scrim: rgba(21, 23, 26, 0.4);
+	--fab-shadow: 0 6px 16px rgba(21, 23, 26, 0.22);
+	--sheet-shadow: 0 -8px 32px rgba(21, 23, 26, 0.12);
+	--note-shadow: drop-shadow(0 1px 1px rgba(21, 23, 26, 0.16))
+		drop-shadow(0 6px 9px rgba(21, 23, 26, 0.12));
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+
+		--canvas: var(--p-night-950);
+		--surface: var(--p-night-900);
+		--surface-raised: var(--p-night-850);
+		--surface-muted: var(--p-night-850);
+		--surface-sunken: var(--p-night-900);
+		--fill: var(--p-night-800);
+		--fill-strong: var(--p-night-700);
+
+		--ink: var(--p-mist-100);
+		--ink-soft: var(--p-mist-300);
+		--ink-muted: var(--p-mist-400);
+		--ink-faint: var(--p-mist-500);
+
+		--line: var(--p-night-700);
+		--line-soft: var(--p-night-800);
+		--line-strong: var(--p-night-600);
+		--line-control: var(--p-mist-500);
+
+		/* Black on black would vanish: the main action turns light. */
+		--primary: var(--p-mist-100);
+		--on-primary: var(--p-ink-900);
+		--accent: var(--p-red-400);
+		--on-accent: var(--p-ink-900);
+		--accent-tint: rgba(255, 107, 111, 0.1);
+		--link: #7d9dff;
+		--link-hover: #a5bcff;
+		--waiting: #3a2a0c;
+		--on-waiting: #f3cf8a;
+		--on: #3dbfa9;
+
+		--scrim: rgba(0, 0, 0, 0.6);
+		--fab-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+		--sheet-shadow: 0 -8px 32px rgba(0, 0, 0, 0.5);
+		--note-shadow: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5))
+			drop-shadow(0 6px 9px rgba(0, 0, 0, 0.35));
+	}
+}
+
+/*
+ * Members: a fixed palette, each a solid colour, a tint behind text, and the text on that tint,
+ * read by `data-member="blue"` on an element or any ancestor and used as --m-solid, --m-tint,
+ * --m-ink. Never an inline colour, and the dark theme gets its own three.
+ */
+[data-member='blue'] {
+	--m-solid: #2457e6;
+	--m-tint: #e3ebff;
+	--m-ink: #1c3fa8;
+}
+[data-member='orange'] {
+	--m-solid: #b34a14;
+	--m-tint: #fbe6da;
+	--m-ink: #8a3510;
+}
+[data-member='green'] {
+	--m-solid: #0f7a6c;
+	--m-tint: #d9f1ec;
+	--m-ink: #0b5e53;
+}
+[data-member='purple'] {
+	--m-solid: #6b4fd8;
+	--m-tint: #ece6fb;
+	--m-ink: #4b2d9a;
+}
+[data-member='rose'] {
+	--m-solid: #c42b6b;
+	--m-tint: #fbe3ee;
+	--m-ink: #8f1f4e;
+}
+[data-member='gold'] {
+	--m-solid: #946200;
+	--m-tint: #faefd3;
+	--m-ink: #6b4700;
+}
+
+@media (prefers-color-scheme: dark) {
+	[data-member='blue'] {
+		--m-solid: #6e93ff;
+		--m-tint: #1c2747;
+		--m-ink: #b9cbff;
+	}
+	[data-member='orange'] {
+		--m-solid: #f08a55;
+		--m-tint: #3a2216;
+		--m-ink: #f7c4a8;
+	}
+	[data-member='green'] {
+		--m-solid: #3dbfa9;
+		--m-tint: #12302b;
+		--m-ink: #a6e5d9;
+	}
+	[data-member='purple'] {
+		--m-solid: #9d86f5;
+		--m-tint: #272043;
+		--m-ink: #cfc3fa;
+	}
+	[data-member='rose'] {
+		--m-solid: #f06a9f;
+		--m-tint: #3a1a28;
+		--m-ink: #f7b9d2;
+	}
+	[data-member='gold'] {
+		--m-solid: #e0b341;
+		--m-tint: #33280f;
+		--m-ink: #f1db9e;
+	}
+}
+
+/*
+ * Papers: every shared list is on a post-it in the colour the family picked for it, read by
+ * `data-paper="yellow"` on an element or any ancestor. They're the full colours of real notes, so a list is known
+ * by its colour at a glance. What's on one speaks the same roles as everywhere else; on a paper they're mixed
+ * from its colour and the ink, so lines and quiet words belong to it and keep their contrast.
+ */
+[data-paper] {
+	--canvas: color-mix(in oklab, var(--paper), var(--p-white) 62%); /* the field, boxes to tick */
+	--fill: color-mix(in oklab, var(--paper), var(--ink) 7%);
+	--fill-strong: color-mix(in oklab, var(--paper), var(--ink) 9%);
+	--ink-muted: color-mix(in oklab, var(--ink), var(--paper) 24%);
+	--ink-faint: color-mix(in oklab, var(--ink), var(--paper) 30%);
+	--line: color-mix(in oklab, var(--paper), var(--ink) 16%);
+	--line-soft: color-mix(in oklab, var(--paper), var(--ink) 13%);
+	--line-strong: color-mix(in oklab, var(--paper), var(--ink) 34%);
+	--line-control: color-mix(in oklab, var(--paper), var(--ink) 55%);
+	--paper-edge: color-mix(in oklab, var(--paper), var(--ink) 5%); /* where the glue is */
+	--paper-fold: color-mix(in oklab, var(--paper), var(--ink) 15%); /* the corner turned up */
+}
+[data-paper='yellow'] {
+	--paper: #ffe873;
+}
+[data-paper='pink'] {
+	--paper: #ffbcd6;
+}
+[data-paper='blue'] {
+	--paper: #aedbff;
+}
+[data-paper='green'] {
+	--paper: #c8ee95;
+}
+[data-paper='orange'] {
+	--paper: #ffcd94;
+}
+[data-paper='purple'] {
+	--paper: #dcc8ff;
+}
+[data-paper='teal'] {
+	--paper: #a3e8da;
+}
+[data-paper='white'] {
+	--paper: var(--p-white);
+}
+
+@media (prefers-color-scheme: dark) {
+	/* Deep, but still each its own colour at night. */
+	[data-paper] {
+		--canvas: color-mix(in oklab, var(--paper), var(--p-night-950) 45%);
+		--ink-muted: color-mix(in oklab, var(--ink), var(--paper) 18%);
+		--ink-faint: color-mix(in oklab, var(--ink), var(--paper) 22%);
+	}
+	[data-paper='yellow'] {
+		--paper: #665403;
+	}
+	[data-paper='pink'] {
+		--paper: #6b2c4a;
+	}
+	[data-paper='blue'] {
+		--paper: #1a4f77;
+	}
+	[data-paper='green'] {
+		--paper: #3a5c19;
+	}
+	[data-paper='orange'] {
+		--paper: #6f4110;
+	}
+	[data-paper='purple'] {
+		--paper: #4e3a82;
+	}
+	[data-paper='teal'] {
+		--paper: #12594e;
+	}
+	[data-paper='white'] {
+		--paper: var(--p-night-600);
+	}
+}
+
+/* ── 3. Utilities for the roles only ─────────────────────────────────────────────────────────────── */
+@theme {
+	/* No Tailwind palette (bg-red-500, text-white): a colour is a role. */
+	--color-*: initial;
+
+	--font-sans: 'Inter Variable', system-ui, sans-serif;
+	--font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+
+	/* Radii of the prototypes. */
+	--radius-chip: 6px;
+	--radius-row: 12px;
+	--radius-card: 14px;
+	--radius-cta: 16px;
+	--radius-sheet: 20px;
+
+	/*
+	 * The phone's own text size (`text-scale` in src/app.html) grows 1rem, and so only the text: spacing and the
+	 * breakpoint stay in px, or larger letters would get less room, and CSS and `layoutFor` would disagree.
+	 */
+	--spacing: 4px;
+	--breakpoint-lg: 1024px;
+	--text-sm: min(0.875rem, 30px);
+	--text-lg: min(1.125rem, 34px);
+	--text-xl: min(1.25rem, 36px);
+}
+
+/*
+ * `fs-15` is 15 px that grow with the phone's text size, up to 16 px more: small text to twice its size, and a
+ * title less, as on iPhone. Fixed `text-[15px]` is only for what's drawn to measure (the calendar's grids).
+ */
+@utility fs-* {
+	font-size: min(calc(--value(integer) * 0.0625rem), calc(--value(integer) * 1px + 16px));
+}
+
+@theme inline {
+	--color-canvas: var(--canvas);
+	--color-surface: var(--surface);
+	--color-surface-raised: var(--surface-raised);
+	--color-surface-muted: var(--surface-muted);
+	--color-surface-sunken: var(--surface-sunken);
+	--color-fill: var(--fill);
+	--color-fill-strong: var(--fill-strong);
+	--color-ink: var(--ink);
+	--color-ink-soft: var(--ink-soft);
+	--color-ink-muted: var(--ink-muted);
+	--color-ink-faint: var(--ink-faint);
+	--color-line: var(--line);
+	--color-line-soft: var(--line-soft);
+	--color-line-strong: var(--line-strong);
+	--color-line-control: var(--line-control);
+	--color-primary: var(--primary);
+	--color-on-primary: var(--on-primary);
+	--color-accent: var(--accent);
+	--color-on-accent: var(--on-accent);
+	--color-accent-tint: var(--accent-tint);
+	--color-link: var(--link);
+	--color-link-hover: var(--link-hover);
+	--color-waiting: var(--waiting);
+	--color-on-waiting: var(--on-waiting);
+	--color-on: var(--on);
+	--color-scrim: var(--scrim);
+	--color-qr-ink: var(--qr-ink);
+	--color-qr-paper: var(--qr-paper);
+	--color-member: var(--m-solid);
+	--color-member-tint: var(--m-tint);
+	--color-member-ink: var(--m-ink);
+	--color-paper: var(--paper);
+	--shadow-fab: var(--fab-shadow);
+	--shadow-sheet: var(--sheet-shadow);
+}

@@ -1,0 +1,12 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"types": ["$app/types", "node"]
+	},
+	// The service worker and the Worker have tsconfigs of their own, for their own globals. The Node scripts in
+	// scripts/ are plain JavaScript, unchecked.
+	"include": ["src", "*.ts"],
+	"exclude": ["src/service-worker"]
+}

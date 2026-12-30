@@ -1,0 +1,34 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "homebase",
+	// 2026-12-01 or later: native Temporal in the Worker and the Durable Object.
+	"compatibility_date": "2026-12-15",
+	// Only the API (worker/index.ts). The shell and every built file come from `build/` (npm run build) and
+	// never run the Worker; an address that isn't a file, such as /tjedan, gets the SPA shell.
+	"main": "worker/index.ts",
+	"assets": {
+		"directory": "build",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*"]
+	},
+	// One installation is one family, for good: one object, `idFromName("family")`.
+	"durable_objects": {
+		"bindings": [{ "name": "FAMILY", "class_name": "Family" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Family"] }],
+	// SETUP_CODE lets a phone set up or get back into the family; VAPID_KEY signs pushes.
+	// `npm run deploy` creates whichever is missing (scripts/secrets.js) before it deploys, and Wrangler
+	// then refuses to deploy without them. Locally they're in .dev.vars. Naming them here also keeps the types
+	// from `npm run gen` the same on every machine, whatever its .dev.vars holds.
+	"secrets": { "required": ["SETUP_CODE", "VAPID_KEY"] },
+	// No invocation logs: Workers Logs keep only what the Worker writes to the console, which is
+	// unexpected errors, never titles or names.
+	"observability": { "enabled": true, "logs": { "invocation_logs": false } },
+	// The installation's address isn't here: it's HOMEBASE_DOMAIN in .env, which `npm run deploy` passes on
+	// (scripts/deploy.js). With a domain of its own the Worker has that one address and no workers.dev one, as
+	// Wrangler does when `workers_dev` is left out; without one it's at workers.dev. One address only: cookies, the
+	// installed app and push subscriptions all belong to one origin, so a second address would be a second, empty
+	// way in. No preview address for each uploaded version either, which would keep older versions reachable with
+	// the family's data.
+	"preview_urls": false
+}

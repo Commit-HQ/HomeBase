@@ -1,0 +1,69 @@
+{
+	"name": "homebase",
+	"private": true,
+	"version": "0.8.0",
+	"description": "A family calendar that keeps reminding until someone confirms.",
+	"license": "AGPL-3.0-only",
+	"type": "module",
+	"imports": {
+		"#lib/time": "./src/lib/time/index.ts",
+		"#lib/i18n": "./src/lib/i18n/index.ts",
+		"#lib/calendar": "./src/lib/calendar/index.ts",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"prepare": "svelte-kit sync",
+		"dev": "node scripts/dev.js",
+		"build": "node scripts/fonts.js && vite build",
+		"preview": "node scripts/secrets.js --local && wrangler dev",
+		"gen": "wrangler types",
+		"check": "wrangler types --check && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker && tsc -p worker",
+		"lint": "prettier --check .",
+		"format": "prettier --write .",
+		"test": "vitest run",
+		"test:tz": "node scripts/test-tz.js",
+		"icons": "node scripts/icons.js",
+		"smoke": "node scripts/smoke.js",
+		"validate": "npm run check && npm run lint && npm run build && npm run test && npm run test:tz",
+		"deploy": "node scripts/deploy.js",
+		"setup-code": "node scripts/secrets.js --new-setup-code",
+		"version": "vitest run src/changelog.test.ts"
+	},
+	"engines": {
+		"node": ">=26 <27"
+	},
+	"volta": {
+		"node": "26.15.1"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-plugin": "1.13.0",
+		"@fontsource-variable/inter": "5.3.2",
+		"@fontsource-variable/space-grotesk": "5.3.1",
+		"@sveltejs/adapter-static": "4.0.1",
+		"@sveltejs/kit": "3.5.3",
+		"@sveltejs/vite-plugin-svelte": "7.3.3",
+		"@tailwindcss/vite": "4.3.5",
+		"@types/node": "26.6.12",
+		"axe-core": "4.14.1",
+		"fast-check": "4.11.1",
+		"prettier": "3.10.3",
+		"prettier-plugin-svelte": "4.2.0",
+		"prettier-plugin-tailwindcss": "0.8.1",
+		"rrule-temporal": "2.3.2",
+		"svelte": "5.62.0",
+		"svelte-check": "4.8.1",
+		"tailwindcss": "4.3.5",
+		"typescript": "6.0.3",
+		"vite": "8.4.4",
+		"vitest": "5.1.2",
+		"wrangler": "4.176.0"
+	},
+	"allowScripts": {
+		"esbuild@0.28.2": true,
+		"workerd@1.20261216.1": true
+	},
+	"dependencies": {
+		"qr": "0.7.2",
+		"temporal-polyfill": "1.0.9"
+	}
+}

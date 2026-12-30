@@ -1,0 +1,30 @@
+node_modules
+
+# Output
+/build
+/.svelte-kit
+/.wrangler
+# Copied from the font packages by `npm run build`.
+/static/fonts
+
+# This installation's settings and secrets. .secrets/ holds copies of SETUP_CODE and VAPID_KEY, for the
+# password manager (scripts/secrets.js).
+.env
+.env.*
+!.env.example
+.dev.vars*
+/.secrets
+
+# Vite
+vite.config.ts.timestamp-*
+
+# Local notes and tooling
+/.notes
+/CLAUDE.md
+.claude/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+*.log

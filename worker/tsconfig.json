@@ -1,0 +1,33 @@
+{
+	// The Worker and the Durable Object: workerd's globals from `npm run gen` (wrangler types), no DOM.
+	"compilerOptions": {
+		"target": "esnext",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"lib": ["esnext"],
+		"types": ["@cloudflare/vitest-plugin/types"],
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"verbatimModuleSyntax": true,
+		"isolatedModules": true,
+		"allowImportingTsExtensions": true,
+		"skipLibCheck": true,
+		"noEmit": true
+	},
+	// What the Worker imports from the app's #lib: plain TypeScript without the DOM.
+	"include": [
+		".",
+		"../worker-configuration.d.ts",
+		"../src/lib/time",
+		"../src/lib/calendar",
+		"../src/lib/i18n",
+		"../src/lib/install.ts",
+		"../src/lib/api.ts",
+		"../src/lib/base64url.ts",
+		"../src/lib/codes.ts",
+		"../src/lib/lists.ts",
+		"../src/lib/members.ts",
+		"../src/lib/push.ts",
+		"../src/lib/reminder-words.ts"
+	]
+}

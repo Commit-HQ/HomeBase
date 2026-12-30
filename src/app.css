@@ -1,0 +1,56 @@
+/* The one stylesheet: Tailwind, the fonts, the tokens, and the rules every screen gets for free. */
+@import 'tailwindcss';
+@import './lib/ui/fonts.css';
+@import './lib/ui/tokens.css';
+
+@layer base {
+	html {
+		background: var(--canvas);
+		color: var(--ink);
+		font-family: var(--font-sans);
+		-webkit-text-size-adjust: 100%;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	body {
+		min-height: 100dvh;
+		/* Landscape phones put the notch at a side. */
+		padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+	}
+
+	/* A sheet or dialog open: the page behind stays put, also on iPhone (Sheet.svelte). */
+	html:has(dialog[open]) {
+		overflow: hidden;
+	}
+
+	/* One focus ring everywhere, only for the keyboard. */
+	:focus-visible {
+		outline: 2px solid var(--ink);
+		outline-offset: 2px;
+	}
+
+	button,
+	[role='button'],
+	a[href] {
+		cursor: pointer;
+	}
+
+	/* 16 px in fields, or iOS zooms in on focus. */
+	input,
+	textarea,
+	select {
+		font-size: max(16px, 1em);
+	}
+
+	/* Short animations only, and none at all for those who ask. */
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation-duration: 0.01ms !important;
+			animation-iteration-count: 1 !important;
+			transition-duration: 0.01ms !important;
+			scroll-behavior: auto !important;
+		}
+	}
+}
